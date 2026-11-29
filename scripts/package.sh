@@ -54,8 +54,9 @@ for pair in "llvm:" "llvm-dev:-dev"; do
     name=$product-$version-$triple
     cp "$state_dir/dist/$legacy$suffix.tar.xz" "$stage/$name.tar.xz"
     cp "$state_dir/dist/$legacy$suffix.tar.xz" "$stage/$legacy$suffix.tar.xz"
-    archive_sha256=$(sha256 < "$stage/$name.tar.xz")
+    archive_sha256=$(sha256 "$stage/$name.tar.xz")
     archive_sha256=${archive_sha256%% *}
+    archive_sha256=${archive_sha256#\\}
     archive_size=$(wc -c < "$stage/$name.tar.xz")
     jaq -n \
         --arg product "$product" --arg version "$version" --arg target "$triple" \
