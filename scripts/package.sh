@@ -54,13 +54,17 @@ for pair in "llvm:" "llvm-dev:-dev"; do
     name=$product-$version-$triple
     cp "$state_dir/dist/$legacy$suffix.tar.xz" "$stage/$name.tar.xz"
     cp "$state_dir/dist/$legacy$suffix.tar.xz" "$stage/$legacy$suffix.tar.xz"
+    archive_sha256=$(sha256 < "$stage/$name.tar.xz")
+    archive_sha256=${archive_sha256%% *}
+    archive_size=$(wc -c < "$stage/$name.tar.xz")
     jaq -n \
         --arg product "$product" --arg version "$version" --arg target "$triple" \
         --arg commit "$commit" --arg lock_sha256 "$lock_sha256" --argjson dirty "$dirty" \
+        --arg sha256 "$archive_sha256" --argjson size "$archive_size" \
         --arg musl_version "$musl_version" --arg legacy "$legacy$suffix.tar.xz" \
         '{schema_version: 1, product: $product, version: $version, target: $target,
           source_revision: $commit, sources_lock_sha256: $lock_sha256, build_dirty: $dirty,
-          musl_version: $musl_version, legacy_asset: $legacy}' > "$stage/$name.manifest.json"
+          musl_version: $musl_version, legacy_asset: $legacy, sha256: $sha256, size: $size}' > "$stage/$name.manifest.json"
 done
 
 rm -f "$out_dir"/llvm-*-"$triple".tar.xz "$out_dir"/llvm-*-"$triple".manifest.json \

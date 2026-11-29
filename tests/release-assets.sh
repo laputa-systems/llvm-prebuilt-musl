@@ -39,6 +39,13 @@ for arch in x86_64 aarch64; do
     expect_rejection "$legacy.tar.xz differs from the validated"
     cp "$state/dist/$legacy.tar.xz" "$out/$legacy.tar.xz"
 
+    for edit in '.sha256 = ("0" * 64)' '.size += 1'; do
+        cp "$manifest" "$state/original.json"
+        jaq "$edit" "$state/original.json" > "$manifest"
+        expect_rejection "$standard.manifest.json does not describe $standard"
+        mv "$state/original.json" "$manifest"
+    done
+
     jaq '.sources_lock_sha256 = "stale"' "$manifest" > "$state/stale.json"
     mv "$state/stale.json" "$manifest"
     expect_rejection "$standard.manifest.json does not describe $standard"

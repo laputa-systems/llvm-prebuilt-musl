@@ -38,8 +38,13 @@ for pair in "llvm:" "llvm-dev:-dev"; do
         cmp -s "$tested" "$out_dir/$asset" || fail "$asset differs from the validated $tested"
     done
     [ -f "$out_dir/$name.manifest.json" ] || fail "$out_dir/$name.manifest.json missing"
+    archive_sha256=$(sha256 < "$tested")
+    archive_sha256=${archive_sha256%% *}
+    archive_size=$(wc -c < "$tested")
     jaq -e --arg product "$product" --arg version "$version" --arg target "$triple" --arg lock_sha256 "$lock_sha256" \
+        --arg sha256 "$archive_sha256" --argjson size "$archive_size" \
         '.schema_version == 1 and .product == $product and .version == $version and .target == $target
+         and .sha256 == $sha256 and .size == $size
          and (.source_revision | test("^[0-9a-f]{40}$")) and .sources_lock_sha256 == $lock_sha256' \
         "$out_dir/$name.manifest.json" >/dev/null || fail "$name.manifest.json does not describe $name"
 done

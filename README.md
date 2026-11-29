@@ -217,7 +217,8 @@ Each target publishes two layouts of the same bytes:
 
 - `llvm-<version>-<target>.tar.xz` and `llvm-dev-<version>-<target>.tar.xz`, each
   with a `.manifest.json` naming the version, target, source commit, and the
-  sha256 of `sources.lock.json`.
+  SHA-256 of `sources.lock.json`. Each manifest also records the archive's
+  size in bytes and SHA-256.
 - `clang+llvm-<version>-<arch>-linux-musl.tar.xz` and the matching `-dev`
   archive, the original names. These stay because consumers pin them:
   laputa-systems/chromium-build, joshuarli/stats, joshuarli/soulseek-rs, the
