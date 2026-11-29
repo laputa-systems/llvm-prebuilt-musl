@@ -590,7 +590,8 @@ if out=$("$LLVM_CONFIG" --version 2>&1) && [ "$out" = "${LLVM_VERSION}" ]; then 
     fail "llvm-config --version"; printf '%s\n' "$out" | indent; fi
 contains "llvm-config reports the relocated prefix" "$("$LLVM_CONFIG" --prefix 2>&1)" "$TC"
 if out=$("$LLVM_CONFIG" --targets-built 2>&1) &&
-        [ "$(printf '%s\n' "$out" | tr ' ' '\n' | LC_ALL=C sort | xargs)" = 'AArch64 BPF WebAssembly X86' ]; then
+        inventory=$(printf '%s\n' "$out" | tr ' ' '\n' | LC_ALL=C sort | xargs) &&
+        [ "$inventory" = 'AArch64 BPF WebAssembly X86' ]; then
     pass "llvm-config reports the required backend inventory"
 else
     fail "unexpected LLVM backend inventory: $out"
