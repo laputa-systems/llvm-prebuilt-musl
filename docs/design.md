@@ -1,5 +1,16 @@
 # Design notes
 
+## Darwin arm64
+
+The native `aarch64-apple-darwin` build uses Apple clang and ld from Xcode with
+the macOS SDK, and the pinned owned CMake and Ninja distributions in
+`sources.lock.json`. It uses the same LLVM backend set as Linux and builds the
+pinned zlib statically. The tools use the system libc++ and libSystem; no musl
+runtime is shipped. The build on `m1-max` uses SDK 27.2 and deployment target
+13.0; both values are recorded in the release manifests. The development archive
+contains the LLVM, Clang and LLD static C++ libraries and headers for consumers
+such as Zig.
+
 How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the build graph and commands.
 
 - **Compilers.** LLVM/Clang/LLD are built with Alpine's packaged clang and ld.lld (build inputs only).
