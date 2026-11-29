@@ -69,7 +69,10 @@ set(COMPILER_RT_BUILD_MEMPROF OFF CACHE BOOL "")
 set(COMPILER_RT_BUILD_ORC OFF CACHE BOOL "")
 set(COMPILER_RT_BUILD_GWP_ASAN OFF CACHE BOOL "")
 set(COMPILER_RT_BUILD_CTX_PROFILE OFF CACHE BOOL "")
-set(BUILTINS_CMAKE_ARGS "-DCOMPILER_RT_CRT_USE_EH_FRAME_REGISTRY=OFF" CACHE STRING "")
+set(BUILTINS_CMAKE_ARGS
+    "-DCOMPILER_RT_CRT_USE_EH_FRAME_REGISTRY=OFF"
+    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=."
+    CACHE STRING "")
 
 # libc++, libc++abi, libunwind: static archives only, musl flavor.
 # Stage 2 links these static runtimes into libclang.so and libLTO.so.
