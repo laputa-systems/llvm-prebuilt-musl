@@ -69,6 +69,7 @@ rm -rf "$prefix"
 (cd "$prefix" && find . -mindepth 1 | LC_ALL=C sort) > "$STATE_DIR/base.files"
 "$cmake" --build "$build" --target install-llvm-libraries install-llvm-headers install-llvm-config install-cmake-exports
 "$cmake" --build "$build" --target install-clang-libraries install-clang-headers install-lld-libraries install-lld-headers
+"$cmake" --build "$build" --target install-distribution
 cp "$zprefix/lib/libz.a" "$prefix/lib/libz.a"
 cp "$zprefix/include/zlib.h" "$zprefix/include/zconf.h" "$prefix/include/"
 (cd "$prefix" && find . -mindepth 1 | LC_ALL=C sort) > "$STATE_DIR/all.files"
