@@ -29,8 +29,11 @@ ifeq ($(TARGET),x86_64-unknown-linux-musl)
 else ifeq ($(TARGET),aarch64-unknown-linux-musl)
   ARCH := aarch64
   DOCKER_PLATFORM := linux/arm64
+else ifeq ($(TARGET),aarch64-apple-darwin)
+  ARCH := aarch64
+  DARWIN := 1
 else
-  $(error TARGET must be x86_64-unknown-linux-musl or aarch64-unknown-linux-musl, got '$(TARGET)')
+  $(error unsupported TARGET '$(TARGET)')
 endif
 export TARGET
 
@@ -60,11 +63,19 @@ CCACHE_HOST_DIR   ?= $(WORK_DIR)/ccache
 USE_CCACHE        ?= 1
 LLVM_PARALLEL_LINK_JOBS ?= 2
 STATE_DIR         := $(WORK_DIR)/$(ARCH)
+CLEAN_STATE_SUFFIX := $(ARCH)
+ifeq ($(DARWIN),1)
+STATE_DIR         := $(WORK_DIR)/aarch64-darwin
+CLEAN_STATE_SUFFIX := aarch64-darwin
+endif
 export WORK_DIR STATE_DIR OUT_DIR
 export LLVM_DIR LLVM_DOWNLOAD_DIR MUSL_DIR MUSL_DOWNLOAD_DIR
 export ZLIB_DIR ZLIB_DOWNLOAD_DIR MIMALLOC_DIR MIMALLOC_DOWNLOAD_DIR
 
 PACKAGE        := clang+llvm-$(LLVM_VERSION)-$(ARCH)-linux-musl
+ifeq ($(DARWIN),1)
+PACKAGE        := llvm-$(LLVM_VERSION)-aarch64-apple-darwin
+endif
 BUILD_IMAGE    := llvm-prebuilt-musl-build:$(ARCH)
 VALIDATE_IMAGE := llvm-prebuilt-musl-validate:$(ARCH)
 
@@ -86,6 +97,10 @@ build: compile package
 
 # One container runs every build phase (scripts/build.sh). It runs as the
 # invoking user so nothing under WORK_DIR ends up root-owned.
+ifeq ($(DARWIN),1)
+compile: fetch
+	sh scripts/build-darwin.sh
+else
 compile: fetch build-image
 	mkdir -p "$(STATE_DIR)" "$(CCACHE_HOST_DIR)"
 	docker run --rm --platform $(DOCKER_PLATFORM) --user "$$(id -u):$$(id -g)" \
@@ -112,6 +127,7 @@ compile: fetch build-image
 		-e CCACHE_NOHASHDIR=1 \
 		-e CCACHE_SLOPPINESS=pch_defines,time_macros \
 		$(BUILD_IMAGE) bash /work/repo/scripts/build.sh
+endif
 
 # Publishes each package under the standard llvm[-dev]-<version>-<target> names with a manifest,
 # and under the clang+llvm-<version>-<arch>-linux-musl names that existing consumers pin.
@@ -122,8 +138,14 @@ test:
 	sh tests/release-assets.sh
 	sh tests/dev-sdk.sh
 
+ifeq ($(DARWIN),1)
+verify:
+	sh tests/validate-darwin.sh
+	sh scripts/verify-release.sh "$(OUT_DIR)"
+else
 verify: validate-container
 	sh scripts/verify-release.sh "$(OUT_DIR)"
+endif
 
 # The validation container has no network, no source, and no build tree: only
 # the package, the test programs, and the validation script.
@@ -150,7 +172,7 @@ lint:
 # previous bootstrap layout.
 clean:
 	@set -eu; \
-	  if [ "$$WORK_DIR" != "$(CURDIR)/.work" ] || [ "$$STATE_DIR" != "$(CURDIR)/.work/$${TARGET%%-*}" ] || [ "$$OUT_DIR" != "$(CURDIR)/dist/release" ]; then \
+	  if [ "$$WORK_DIR" != "$(CURDIR)/.work" ] || [ "$$STATE_DIR" != "$(CURDIR)/.work/$(CLEAN_STATE_SUFFIX)" ] || [ "$$OUT_DIR" != "$(CURDIR)/dist/release" ]; then \
 	    printf '%s\n' 'make clean: use the checkout-local work, state, and release directories' >&2; exit 1; \
 	  fi; \
 	  case "$(PACKAGE)" in *[!A-Za-z0-9+._-]*|'') printf '%s\n' 'make clean: invalid package filename' >&2; exit 1;; esac; \

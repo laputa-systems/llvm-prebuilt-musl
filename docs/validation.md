@@ -1,5 +1,10 @@
 # Validation
 
+For `TARGET=aarch64-apple-darwin`, validation runs natively on macOS. It
+extracts both archives into a path containing a space, checks the Mach-O tools'
+dynamic libraries and build paths, runs C and C++ programs against the macOS
+SDK, and compiles and links the Clang and LLD development SDK fixture.
+
 What `make build` and `make verify` check. [AGENTS.md](../AGENTS.md) holds the commands.
 
 `scripts/build.sh` runs the optimizer regressions (`repros/`, with the new `opt`/`FileCheck`, not

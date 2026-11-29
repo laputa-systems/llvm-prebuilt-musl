@@ -280,3 +280,10 @@ the target compiler and flags:
 export CC_aarch64_unknown_linux_musl="$TOOLCHAIN/bin/clang"
 export CFLAGS_aarch64_unknown_linux_musl="--target=aarch64-linux-musl --sysroot=/opt/musl/aarch64"
 ```
+
+## Darwin arm64
+
+On a native Apple Silicon host with Xcode, `make build TARGET=aarch64-apple-darwin`
+and `make verify TARGET=aarch64-apple-darwin` build and validate compiler and
+development archives. The build downloads the pinned owned CMake and Ninja
+tools and uses the installed macOS SDK and system libc++.
