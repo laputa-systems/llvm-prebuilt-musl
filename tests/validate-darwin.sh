@@ -53,7 +53,14 @@ while IFS= read -r path; do
     esac
 done < "$scratch/files"
 version_output=$("$prefix/bin/clang" --version)
+installed_line="InstalledDir: $prefix/bin"
 case $version_output in
+    *"
+$installed_line") version_metadata=${version_output%"
+$installed_line"} ;;
+    *) echo 'clang version has an unexpected installed directory' >&2; exit 1 ;;
+esac
+case $version_metadata in
     *"$repo"*|*https://*|*http://*) echo 'clang version contains a checkout path or repository URL' >&2; exit 1 ;;
 esac
 find "$prefix" \( -name '*linux*cfg' -o -name '*musl*' -o -name 'crt1.o' \) > "$scratch/linux-files"
