@@ -214,7 +214,7 @@ Each target publishes two layouts of the same bytes:
   sha256 of `sources.lock.json`.
 - `clang+llvm-<version>-<arch>-linux-musl.tar.xz` and the matching `-dev`
   archive, the original names. These stay because consumers pin them:
-  laputa-systems/chromium-build, joshuarli/stats, joshuarli/soulseek-rs, the
+  laputa-systems/chromium-build, joshuarli/stats, joshuarli/slsk, the
   stuff fleet's musl toolchain policy, bctl, and hydrogen.
 
 ## Rust
