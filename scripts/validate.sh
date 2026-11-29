@@ -256,10 +256,22 @@ no_gcc "libclang_rt.builtins-${LLVM_ARCH}.a" "${TC}/lib/clang/${MAJOR}/lib/linux
 no_gcc "libclang_rt.builtins-${OTHER_ARCH}.a" "${TC}/lib/clang/${MAJOR}/lib/linux/libclang_rt.builtins-${OTHER_ARCH}.a"
 
 section "Runtime paths and frame-registration imports"
-if out=$("${TC}/bin/llvm-strings" "${TC}/lib/libunwind.a" 2>&1); then
-    lacks "libunwind contains no absolute build paths" "$out" '/work/'
+if found=$(cd "$TC" && find lib/musl "lib/clang/${MAJOR}/lib/linux" -type f \( -name '*.a' -o -name '*.o' \)); then
+    sorted=$(LC_ALL=C sort <<<"$found")
+    for rel in lib/libc++.a lib/libc++abi.a lib/libc++experimental.a lib/libunwind.a $sorted; do
+        if out=$("${TC}/bin/llvm-strings" -a "${TC}/${rel}" 2>&1); then
+            paths=$(grep -F '/work/' <<<"$out"); rc=$?
+            case "$rc" in
+                0) fail "${rel} records build paths"; LC_ALL=C sort -u <<<"$paths" | head -5 | indent ;;
+                1) pass "${rel} records no build paths" ;;
+                *) fail "could not search ${rel} strings (grep exit ${rc})" ;;
+            esac
+        else
+            fail "could not inspect ${rel} strings: $out"
+        fi
+    done
 else
-    fail "could not inspect libunwind strings: $out"
+    fail "could not list runtime archives and objects: $found"
 fi
 for arch in "$LLVM_ARCH" "$OTHER_ARCH"; do
     for name in crtbegin crtend; do
