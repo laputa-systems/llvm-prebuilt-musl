@@ -571,6 +571,20 @@ LLVM_CONFIG="${TC}/bin/llvm-config"
 if out=$("$LLVM_CONFIG" --version 2>&1) && [ "$out" = "${LLVM_VERSION}" ]; then pass "llvm-config reports ${LLVM_VERSION}"; else
     fail "llvm-config --version"; printf '%s\n' "$out" | indent; fi
 contains "llvm-config reports the relocated prefix" "$("$LLVM_CONFIG" --prefix 2>&1)" "$TC"
+if out=$("$LLVM_CONFIG" --targets-built 2>&1) &&
+        [ "$(printf '%s\n' "$out" | tr ' ' '\n' | LC_ALL=C sort | xargs)" = 'AArch64 BPF WebAssembly X86' ]; then
+    pass "llvm-config reports the required backend inventory"
+else
+    fail "unexpected LLVM backend inventory: $out"
+fi
+if out=$(printf 'int answer(void) { return 42; }\n' |
+        "$CLANG" --target=riscv64-unknown-linux-musl -x c -c - -o "${WORK}/excluded.o" 2>&1); then
+    fail "Clang compiled an object for excluded backend RISCV"
+elif [ -e "${WORK}/excluded.o" ]; then
+    fail "Clang left an object after rejecting excluded backend RISCV"
+else
+    contains "Clang rejects excluded backend RISCV at code generation" "$out" 'No available targets are compatible with triple "riscv64'
+fi
 d="${WORK}/llvm-client"
 mkdir -p "$d"
 cat > "${d}/main.cpp" <<'CPP'
