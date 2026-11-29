@@ -73,6 +73,8 @@ cp "$zprefix/lib/libz.a" "$prefix/lib/libz.a"
 cp "$zprefix/include/zlib.h" "$zprefix/include/zconf.h" "$prefix/include/"
 (cd "$prefix" && find . -mindepth 1 | LC_ALL=C sort) > "$STATE_DIR/all.files"
 LC_ALL=C comm -13 "$STATE_DIR/base.files" "$STATE_DIR/all.files" > "$STATE_DIR/dev.files"
+awk '$0 !~ /^\.\/lib\/libclang-cpp(\.[[:alnum:]._-]*)?\.dylib$/' "$STATE_DIR/dev.files" > "$STATE_DIR/dev.files.tmp"
+mv "$STATE_DIR/dev.files.tmp" "$STATE_DIR/dev.files"
 sh "$repo/scripts/check-dev-sdk.sh" "$prefix"
 for kind in base dev; do
     list=$STATE_DIR/$kind.files

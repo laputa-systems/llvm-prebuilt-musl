@@ -96,4 +96,5 @@ runtime is shipped. The build on `m1-max` uses SDK 27.2 and deployment target
 13.0; both values are recorded in the release manifests. The development archive
 contains the LLVM, Clang and LLD static C++ libraries and headers for consumers
 such as Zig. Consumers that load Clang's directory-watcher library also link
-the SDK's CoreServices and CoreFoundation frameworks.
+the SDK's CoreServices and CoreFoundation frameworks. The development archive
+does not include the optional shared libclang-cpp library.
