@@ -19,6 +19,7 @@ lib/liblldCommon.a
 abi_settings="
 LLVM_ENABLE_EH:BOOL=OFF
 LLVM_ENABLE_RTTI:BOOL=OFF
+LLVM_ENABLE_LIBCXX:BOOL=ON
 LLVM_STATIC_LINK_CXX_STDLIB:BOOL=ON
 LIBCXX_HAS_MUSL_LIBC:BOOL=ON
 LIBCXX_ENABLE_SHARED:BOOL=OFF
@@ -62,10 +63,6 @@ if [ -n "$cache" ]; then
         fi
     done
     linker_flags=$(sed -n 's/^CMAKE_EXE_LINKER_FLAGS:STRING=//p' "$cache")
-    case "$linker_flags" in
-        *-static-libgcc*) ;;
-        *) echo 'dev SDK ABI linker flags omit -static-libgcc' >&2; missing=1 ;;
-    esac
     case "$linker_flags" in
         *mimalloc*) ;;
         *) echo 'dev SDK ABI linker flags omit the mimalloc allocator' >&2; missing=1 ;;

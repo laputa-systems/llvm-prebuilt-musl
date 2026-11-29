@@ -407,7 +407,7 @@ for required in bin/clang bin/clang++ bin/ld.lld bin/llvm-ar lib/libclang.so lib
 done
 "${PREFIX}/bin/clang" --version
 "${REPO}/scripts/check-purity.sh" "${PREFIX}" "${LLVM_ARCH}"
-"${REPO}/scripts/check-dev-sdk.sh" "${PREFIX}" "${BUILD2}/CMakeCache.txt"
+sh "${REPO}/scripts/check-dev-sdk.sh" "${PREFIX}" "${BUILD2}/CMakeCache.txt"
 
 (cd "$PREFIX" && find . -mindepth 1 | LC_ALL=C sort) > "${STATE}/package.files"
 LC_ALL=C comm -23 "${STATE}/package.files" "${STATE}/dev.files" > "${DIST}/${NAME}.manifest"
