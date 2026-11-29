@@ -602,6 +602,28 @@ if out=$("$CLANGXX" "${COMMON[@]}" $("$LLVM_CONFIG" --cxxflags) "${d}/main.cpp" 
     check "the LLVM client is musl-only and GCC-free" bash "$PURITY" "$d" "$LLVM_ARCH" "${TC}/bin"
 else fail "build LLVM client"; printf '%s\n' "$out" | indent; fi
 
+# -- development SDK: Clang and LLD C++ interfaces ------------------------------
+section "development SDK: Clang and LLD C++ interfaces"
+sdk_src="${TESTS}/sdk/clang-lld-api.cpp"
+if [ ! -f "$sdk_src" ]; then
+    fail "installed SDK fixture is absent"
+else
+    sdk_archives=$(cd "${TC}/lib" && printf '%s\n' libclang*.a liblld*.a |
+        sed "s|^|${TC}/lib/|" | LC_ALL=C sort | tr '\n' ' ')
+    # shellcheck disable=SC2046
+    if out=$("$CLANGXX" "${COMMON[@]}" $("$LLVM_CONFIG" --cxxflags) "$sdk_src" \
+            -Wl,--start-group $sdk_archives $("$LLVM_CONFIG" --libs --link-static) -Wl,--end-group \
+            $("$LLVM_CONFIG" --system-libs --link-static) -o "${d}/sdk-client" 2>&1); then
+        actual=$("${d}/sdk-client" 2>&1); rc=$?
+        if [ "$rc" -eq 0 ] && [ "$actual" = "clang and lld C++ interfaces available" ]; then
+            pass "a client compiles and links against Clang's C++ API and LLD libraries"
+        else
+            fail "Clang/LLD SDK client (exit ${rc})"; printf '%s\n' "$actual" | indent
+        fi
+        check "the SDK client is musl-only and GCC-free" bash "$PURITY" "$d" "$LLVM_ARCH" "${TC}/bin"
+    else fail "build Clang/LLD SDK client"; printf '%s\n' "$out" | indent; fi
+fi
+
 echo
 echo "=== Validation of ${LLVM_VERSION} ${LLVM_ARCH}: ${passed} passed, ${failed} failed ==="
 [ "$failed" -eq 0 ] || { echo "Validation FAILED" >&2; exit 1; }

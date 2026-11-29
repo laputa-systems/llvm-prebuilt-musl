@@ -50,8 +50,14 @@ files are in the separate development package.
 static LLVM component libraries for the X86, AArch64, and BPF targets, `include/llvm`,
 `include/llvm-c`, the CMake exports under `lib/cmake/llvm`, and the
 clang-built static zlib (`lib/libz.a`, `zlib.h` in `include/`) that
-`llvm-config --system-libs` names as `-lz`. Its top-level
-directory matches the compiler package, so extract both into the same place:
+`llvm-config --system-libs` names as `-lz`. It also carries the complete Clang
+internal C++ headers (`include/clang/`, including `clang/Frontend/ASTUnit.h`) and
+static component libraries, plus the LLD internal headers (`include/lld/`, including
+`lld/Common/Driver.h`) and static libraries (`lldCommon`, `lldCOFF`, `lldELF`,
+`lldMachO`, `lldMinGW`, `lldWasm`). Those interfaces are what Zig's CMake discovery,
+C++ bridge, and linker integration consume; `libclang.so`'s C API and the `lld`
+executable do not replace them. Its top-level directory matches the compiler
+package, so extract both into the same place:
 
 ```sh
 tar xf clang+llvm-23.1.5-aarch64-linux-musl.tar.xz

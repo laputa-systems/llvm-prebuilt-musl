@@ -366,6 +366,10 @@ cmake --build "$BUILD2" --target install-distribution
 (cd "$PREFIX" && find . -mindepth 1 | LC_ALL=C sort) > "${STATE}/base.files"
 cmake --build "$BUILD2" --target llvm-libraries llvm-config
 cmake --build "$BUILD2" --target install-llvm-libraries install-llvm-headers install-llvm-config install-cmake-exports
+# Zig consumes Clang's internal C++ API and the LLD libraries directly: neither
+# libclang's C API nor the lld executable provides those interfaces.
+cmake --build "$BUILD2" --target clang-libraries lld-libraries
+cmake --build "$BUILD2" --target install-clang-libraries install-clang-headers install-lld-libraries install-lld-headers
 install -m 644 "${ZLIB_PREFIX}/lib/libz.a" "${PREFIX}/lib/libz.a"
 install -m 644 "${ZLIB_PREFIX}/include/zlib.h" "${ZLIB_PREFIX}/include/zconf.h" "${PREFIX}/include/"
 (cd "$PREFIX" && find . -mindepth 1 | LC_ALL=C sort) > "${STATE}/all.files"
@@ -394,11 +398,14 @@ for required in bin/clang bin/clang++ bin/ld.lld bin/llvm-ar lib/libclang.so lib
                 lib/musl/libc.a lib/musl/crt1.o lib/musl/rcrt1.o lib/musl/Scrt1.o \
                 lib/musl/crti.o lib/musl/crtn.o lib/musl/libc.so \
                 bin/llvm-config include/llvm/IR/Module.h include/llvm-c/Core.h \
-                lib/libLLVMCore.a lib/cmake/llvm/LLVMConfig.cmake lib/libz.a; do
+                lib/libLLVMCore.a lib/cmake/llvm/LLVMConfig.cmake lib/libz.a \
+                include/clang/Frontend/ASTUnit.h include/lld/Common/Driver.h \
+                lib/libclangFrontend.a lib/libclangBasic.a lib/liblldELF.a lib/liblldCommon.a; do
     [ -e "${PREFIX}/${required}" ] || die "install is missing ${required}"
 done
 "${PREFIX}/bin/clang" --version
 "${REPO}/scripts/check-purity.sh" "${PREFIX}" "${LLVM_ARCH}"
+"${REPO}/scripts/check-dev-sdk.sh" "${PREFIX}" "${BUILD2}/CMakeCache.txt"
 
 (cd "$PREFIX" && find . -mindepth 1 | LC_ALL=C sort) > "${STATE}/package.files"
 LC_ALL=C comm -23 "${STATE}/package.files" "${STATE}/dev.files" > "${DIST}/${NAME}.manifest"

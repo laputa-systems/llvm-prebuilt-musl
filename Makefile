@@ -120,6 +120,7 @@ package:
 
 test:
 	sh tests/release-assets.sh
+	sh tests/dev-sdk.sh
 
 verify: validate-container
 	sh scripts/verify-release.sh "$(OUT_DIR)"

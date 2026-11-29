@@ -36,4 +36,14 @@ is caught:
 - The compiled-in backends (X86, AArch64, BPF), LLVM utilities, zlib debug-section compression through lld and
   `llvm-symbolizer`, archives, and a libclang C API client.
 
+The development package is checked with `scripts/check-dev-sdk.sh`, which asserts the Clang and LLD
+internal headers, the static component libraries, `llvm-config`, and LLVM's CMake exports are present.
+Its required-file list is shared with `tests/dev-sdk.sh`, which builds a fixture prefix and rejects a
+prefix missing any one entry; both run in the minutes-long local `make test` gate. During package
+validation, `tests/sdk/clang-lld-api.cpp` is compiled and linked against the installed Clang C++ API
+and LLD libraries from the extracted packages, run, and audited for musl-only, GCC-free linkage. This
+exercises the interfaces Zig's CMake discovery and C++ bridge need; the `libclang` C API and the `lld`
+executable are not substitutes. The full native rebuild of the tools and runtimes remains an explicit
+`make build && make verify` milestone.
+
 The installed Clang driver help is checked by `tests/clang-help.sh` during package validation. It checks the exact footer and its absence from version, hidden help, completion, and preprocessing output.
