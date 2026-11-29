@@ -221,7 +221,7 @@ Each target publishes two layouts of the same bytes:
   size in bytes and SHA-256.
 - `clang+llvm-<version>-<arch>-linux-musl.tar.xz` and the matching `-dev`
   archive, the original names. These stay because consumers pin them:
-  laputa-systems/chromium-build, joshuarli/stats, joshuarli/soulseek-rs, the
+  laputa-systems/chromium-build, joshuarli/stats, joshuarli/slsk, the
   stuff fleet's musl toolchain policy, bctl, and hydrogen.
 
 ## Rust
