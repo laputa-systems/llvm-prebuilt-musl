@@ -27,6 +27,12 @@ for tool in clang ld64.lld llvm-config; do
 done
 find "$prefix" -type f > "$scratch/files"
 while IFS= read -r path; do
+    if grep -a -l -F -e "$repo" -e "$STATE_DIR" "$path" > "$scratch/path-match"; then
+        echo "checkout or build state path in $path" >&2; exit 1
+    else
+        result=$?
+        [ "$result" -eq 1 ] || exit "$result"
+    fi
     case $(file -b "$path") in
         *Mach-O*)
             strings "$path" > "$scratch/strings"
@@ -46,6 +52,10 @@ while IFS= read -r path; do
             ;;
     esac
 done < "$scratch/files"
+version_output=$("$prefix/bin/clang" --version)
+case $version_output in
+    *"$repo"*|*https://*|*http://*) echo 'clang version contains a checkout path or repository URL' >&2; exit 1 ;;
+esac
 find "$prefix" \( -name '*linux*cfg' -o -name '*musl*' -o -name 'crt1.o' \) > "$scratch/linux-files"
 if [ -s "$scratch/linux-files" ]; then
     cat "$scratch/linux-files" >&2
