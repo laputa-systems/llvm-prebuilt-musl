@@ -200,6 +200,7 @@ build_cross_runtimes() {
         -DCMAKE_C_COMPILER_TARGET="$triple" \
         -DCMAKE_CXX_COMPILER_TARGET="$triple" \
         -DCMAKE_ASM_COMPILER_TARGET="$triple" \
+        -DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=. \
         -DCMAKE_AR="${prefix}/bin/llvm-ar" \
         -DCMAKE_NM="${prefix}/bin/llvm-nm" \
         -DCMAKE_RANLIB="${prefix}/bin/llvm-ranlib" \
@@ -209,6 +210,7 @@ build_cross_runtimes() {
         -DCOMPILER_RT_DEFAULT_TARGET_ONLY=ON \
         -DCOMPILER_RT_BUILD_BUILTINS=ON \
         -DCOMPILER_RT_BUILD_CRT=ON \
+        -DCOMPILER_RT_CRT_USE_EH_FRAME_REGISTRY=OFF \
         -DCOMPILER_RT_BUILD_SANITIZERS=OFF \
         -DCOMPILER_RT_BUILD_XRAY=OFF \
         -DCOMPILER_RT_BUILD_LIBFUZZER=OFF \

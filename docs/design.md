@@ -64,6 +64,7 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
   uses no GCC, and `validate.sh` fails the job if any `.comment` in `libc.a`, the bundled crt objects,
   `libunwind.a`, or the builtins names GCC.
 - **Backends.** The SDK registers X86, AArch64, BPF, and WebAssembly. Zig 0.17.1's standard library and C ABI test matrices include WASI targets whose optimized modes use LLVM. Installed-package validation checks the complete backend inventory with `llvm-config --targets-built` and checks that Clang rejects RISC-V object generation with LLVM's unsupported-target diagnostic.
+- **Runtime paths and unwinding.** Runtime compilation maps the container's `/work` prefix to a relative path. The Linux compiler-rt startup objects omit the legacy frame-registration calls. Installed-package validation checks the unwinder archive and both architectures' startup objects, then exercises C++ exceptions and C unwinding with the bundled libraries.
 - **Distribution.** `LLVM_DISTRIBUTION_COMPONENTS` lists the tools plus the runtime install targets
   (`builtins`, `cxx`, `cxxabi`, `unwind`); `install-distribution` builds and installs exactly those.
   Nothing is built and then deleted. C++ module sources and libunwind headers are turned off to keep

@@ -72,7 +72,12 @@ set(COMPILER_RT_BUILD_CTX_PROFILE OFF CACHE BOOL "")
 
 # libc++, libc++abi, libunwind: static archives only, musl flavor.
 # Stage 2 links these static runtimes into libclang.so and libLTO.so.
-set(RUNTIMES_CMAKE_ARGS "-DCMAKE_POSITION_INDEPENDENT_CODE=ON" CACHE STRING "")
+set(RUNTIMES_CMAKE_ARGS
+    "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
+    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=."
+    "-DCMAKE_CXX_FLAGS_INIT=-ffile-prefix-map=/work=."
+    "-DCOMPILER_RT_CRT_USE_EH_FRAME_REGISTRY=OFF"
+    CACHE STRING "")
 set(LIBCXX_HAS_MUSL_LIBC ON CACHE BOOL "")
 set(LIBCXX_ENABLE_SHARED OFF CACHE BOOL "")
 set(LIBCXX_ENABLE_STATIC ON CACHE BOOL "")

@@ -255,6 +255,24 @@ no_gcc lib/libunwind.a "${TC}/lib/libunwind.a"
 no_gcc "libclang_rt.builtins-${LLVM_ARCH}.a" "${TC}/lib/clang/${MAJOR}/lib/linux/libclang_rt.builtins-${LLVM_ARCH}.a"
 no_gcc "libclang_rt.builtins-${OTHER_ARCH}.a" "${TC}/lib/clang/${MAJOR}/lib/linux/libclang_rt.builtins-${OTHER_ARCH}.a"
 
+section "Runtime paths and frame-registration imports"
+if out=$("${TC}/bin/llvm-strings" "${TC}/lib/libunwind.a" 2>&1); then
+    lacks "libunwind contains no absolute build paths" "$out" '/work/'
+else
+    fail "could not inspect libunwind strings: $out"
+fi
+for arch in "$LLVM_ARCH" "$OTHER_ARCH"; do
+    for name in crtbegin crtend; do
+        crt="${TC}/lib/clang/${MAJOR}/lib/linux/clang_rt.${name}-${arch}.o"
+        if out=$("${TC}/bin/llvm-nm" --undefined-only "$crt" 2>&1); then
+            lacks "${name}-${arch} does not import __register_frame_info" "$out" '__register_frame_info'
+            lacks "${name}-${arch} does not import __deregister_frame_info" "$out" '__deregister_frame_info'
+        else
+            fail "could not inspect ${name}-${arch} symbols: $out"
+        fi
+    done
+done
+
 # -- tools start and identify themselves -------------------------------------------
 section "Tools"
 check "clang primary help footer and output streams" env TMPDIR="$WORK" bash "${TESTS}/clang-help.sh" "$CLANG"
