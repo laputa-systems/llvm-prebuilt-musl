@@ -63,14 +63,19 @@ CCACHE_HOST_DIR   ?= $(WORK_DIR)/ccache
 USE_CCACHE        ?= 1
 LLVM_PARALLEL_LINK_JOBS ?= 2
 STATE_DIR         := $(WORK_DIR)/$(ARCH)
+CLEAN_STATE_SUFFIX := $(ARCH)
 ifeq ($(DARWIN),1)
 STATE_DIR         := $(WORK_DIR)/aarch64-darwin
+CLEAN_STATE_SUFFIX := aarch64-darwin
 endif
 export WORK_DIR STATE_DIR OUT_DIR
 export LLVM_DIR LLVM_DOWNLOAD_DIR MUSL_DIR MUSL_DOWNLOAD_DIR
 export ZLIB_DIR ZLIB_DOWNLOAD_DIR MIMALLOC_DIR MIMALLOC_DOWNLOAD_DIR
 
 PACKAGE        := clang+llvm-$(LLVM_VERSION)-$(ARCH)-linux-musl
+ifeq ($(DARWIN),1)
+PACKAGE        := llvm-$(LLVM_VERSION)-aarch64-apple-darwin
+endif
 BUILD_IMAGE    := llvm-prebuilt-musl-build:$(ARCH)
 VALIDATE_IMAGE := llvm-prebuilt-musl-validate:$(ARCH)
 
@@ -167,7 +172,7 @@ lint:
 # previous bootstrap layout.
 clean:
 	@set -eu; \
-	  if [ "$$WORK_DIR" != "$(CURDIR)/.work" ] || [ "$$STATE_DIR" != "$(CURDIR)/.work/$${TARGET%%-*}" ] || [ "$$OUT_DIR" != "$(CURDIR)/dist/release" ]; then \
+	  if [ "$$WORK_DIR" != "$(CURDIR)/.work" ] || [ "$$STATE_DIR" != "$(CURDIR)/.work/$(CLEAN_STATE_SUFFIX)" ] || [ "$$OUT_DIR" != "$(CURDIR)/dist/release" ]; then \
 	    printf '%s\n' 'make clean: use the checkout-local work, state, and release directories' >&2; exit 1; \
 	  fi; \
 	  case "$(PACKAGE)" in *[!A-Za-z0-9+._-]*|'') printf '%s\n' 'make clean: invalid package filename' >&2; exit 1;; esac; \

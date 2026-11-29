@@ -50,3 +50,19 @@ for arch in x86_64 aarch64; do
     mv "$state/stale.json" "$manifest"
     expect_rejection "$standard.manifest.json does not describe $standard"
 done
+
+target=aarch64-apple-darwin
+state=$scratch/darwin
+out=$state/release
+name=llvm-$version-$target
+mkdir -p "$state/dist"
+printf '%s\n' 'Darwin compiler fixture' > "$state/dist/$name.tar.xz"
+printf '%s\n' 'Darwin development fixture' > "$state/dist/$name-dev.tar.xz"
+printf '%s\n' 27.2 > "$state/sdk-version"
+printf '%s\n' 13.0 > "$state/deployment-target"
+TARGET=$target STATE_DIR=$state sh scripts/package.sh "$out"
+TARGET=$target STATE_DIR=$state sh scripts/verify-release.sh "$out"
+manifest=$out/$name.manifest.json
+jaq '.sdk_version = "wrong"' "$manifest" > "$state/bad.json"
+mv "$state/bad.json" "$manifest"
+expect_rejection "$name.manifest.json does not describe $name"

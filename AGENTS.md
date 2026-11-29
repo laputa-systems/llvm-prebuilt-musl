@@ -2,6 +2,10 @@
 
 User-facing artifact contents, usage, and Rust configuration are documented in `README.md`.
 
+`TARGET=aarch64-apple-darwin` builds and verifies a native Apple Silicon compiler and
+development SDK using Xcode's SDK and the pinned owned CMake and Ninja tools. Its
+state lives in `.work/aarch64-darwin`; it does not run the Linux container build.
+
 Builds a musl-linked LLVM/Clang toolchain for `x86_64-linux-musl` and `aarch64-linux-musl`.
 The tools and shared libraries depend dynamically on musl only. The package also carries a static
 musl libc (libc.a and startup objects) built by the shipped clang, so consumers need no GCC-built

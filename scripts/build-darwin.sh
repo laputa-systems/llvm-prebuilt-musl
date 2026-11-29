@@ -78,5 +78,7 @@ for kind in base dev; do
     list=$STATE_DIR/$kind.files
     suffix=
     [ "$kind" = base ] || suffix=-dev
-    (cd "$STATE_DIR/install" && awk -v name="$name" '{sub(/^\\.\//, name "/"); print}' "$list" | tar --no-recursion -cJf "$STATE_DIR/dist/$name$suffix.tar.xz" -T -)
+    awk -v name="$name" '{sub(/^\.\//, name "/"); print}' "$list" > "$STATE_DIR/$kind.tar-files"
+    (cd "$STATE_DIR/install" && tar --no-recursion -cJf "$STATE_DIR/dist/$name$suffix.tar.xz.tmp" -T "$STATE_DIR/$kind.tar-files")
+    mv "$STATE_DIR/dist/$name$suffix.tar.xz.tmp" "$STATE_DIR/dist/$name$suffix.tar.xz"
 done

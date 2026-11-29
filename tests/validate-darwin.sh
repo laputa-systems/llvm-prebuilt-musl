@@ -18,22 +18,37 @@ export MACOSX_DEPLOYMENT_TARGET=13.0
 sh "$repo/scripts/check-dev-sdk.sh" "$prefix"
 sh "$repo/tests/dev-sdk.sh"
 for tool in clang ld64.lld llvm-config; do
-    file "$prefix/bin/$tool" | tee "$scratch/file-$tool"
+    file -L "$prefix/bin/$tool" > "$scratch/file-$tool"
+    cat "$scratch/file-$tool"
     grep -q 'Mach-O 64-bit executable arm64' "$scratch/file-$tool"
-    otool -L "$prefix/bin/$tool" | tee "$scratch/otool-$tool"
+    otool -L "$prefix/bin/$tool" > "$scratch/otool-$tool"
+    cat "$scratch/otool-$tool"
     awk 'NR > 1 && $1 != "/usr/lib/libSystem.B.dylib" && $1 != "/usr/lib/libc++.1.dylib" { exit 1 }' "$scratch/otool-$tool"
 done
-find "$prefix" -type f | while IFS= read -r path; do
+find "$prefix" -type f > "$scratch/files"
+while IFS= read -r path; do
     case $(file -b "$path") in
         *Mach-O*)
-            if strings "$path" | grep -F "$WORK_DIR" >/dev/null; then
+            strings "$path" > "$scratch/strings"
+            if grep -F "$WORK_DIR" "$scratch/strings" >/dev/null; then
                 echo "build path in $path" >&2; exit 1
             fi
-            otool -L "$path" | awk -v path="$path" 'NR > 1 && $1 != "/usr/lib/libSystem.B.dylib" && $1 != "/usr/lib/libc++.1.dylib" && $1 != path && $1 !~ /^@rpath\// { print; exit 1 }'
+            kind=$(file -b "$path")
+            case $kind in *dynamically\ linked\ shared\ library*) dylib=1 ;; *) dylib=0 ;; esac
+            otool -L "$path" > "$scratch/deps"
+            awk -v dylib="$dylib" 'NR > 1 && !(NR == 2 && dylib) && $1 != "/usr/lib/libSystem.B.dylib" && $1 != "/usr/lib/libc++.1.dylib" { print; exit 1 }' "$scratch/deps"
+            ;;
+        *archive*)
+            strings "$path" > "$scratch/strings"
+            if grep -F "$WORK_DIR" "$scratch/strings" >/dev/null; then
+                echo "build path in $path" >&2; exit 1
+            fi
             ;;
     esac
-done
-if find "$prefix" \( -name '*linux*cfg' -o -name '*musl*' -o -name 'crt1.o' \) | grep .; then
+done < "$scratch/files"
+find "$prefix" \( -name '*linux*cfg' -o -name '*musl*' -o -name 'crt1.o' \) > "$scratch/linux-files"
+if [ -s "$scratch/linux-files" ]; then
+    cat "$scratch/linux-files" >&2
     echo 'Linux runtime files in Darwin package' >&2; exit 1
 fi
 printf '%s\n' '#include <stdio.h>' 'int main(void) { return puts("darwin C") < 0; }' > "$scratch/main.c"
@@ -57,6 +72,6 @@ done
 # shellcheck disable=SC2046
 "$prefix/bin/clang++" -isysroot "$sdk" -I"$prefix/include" -L"$prefix/lib" -std=c++17 -fno-exceptions -fno-rtti \
     "$repo/tests/sdk/clang-lld-api.cpp" "$@" $("$prefix/bin/llvm-config" --libs --link-static) \
-    $("$prefix/bin/llvm-config" --system-libs --link-static) -o "$scratch/sdk-client"
+    $("$prefix/bin/llvm-config" --system-libs --link-static) -framework CoreServices -framework CoreFoundation -o "$scratch/sdk-client"
 [ "$("$scratch/sdk-client")" = 'clang and lld C++ interfaces available' ]
 echo 'Darwin compiler and dev SDK validation passed'
