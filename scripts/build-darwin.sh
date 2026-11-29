@@ -53,6 +53,7 @@ build=$STATE_DIR/build
     -DCMAKE_CXX_COMPILER="$(xcrun --find clang++)" -DCMAKE_OSX_SYSROOT="$sdk" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_INSTALL_PREFIX="$prefix" \
     -DLLVM_DEFAULT_TARGET_TRIPLE=arm64-apple-darwin -DLLVM_PARALLEL_LINK_JOBS="${LLVM_PARALLEL_LINK_JOBS:-2}" \
+    -DLLVM_ENABLE_LIBEDIT=OFF \
     -DCMAKE_C_FLAGS="-ffile-prefix-map=$WORK_DIR=." -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$WORK_DIR=." \
     -DZLIB_LIBRARY="$zprefix/lib/libz.a" -DZLIB_INCLUDE_DIR="$zprefix/include"
 vars=$build/tools/llvm-config/BuildVariables.inc
