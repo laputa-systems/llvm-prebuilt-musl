@@ -70,6 +70,9 @@ rm -rf "$prefix"
 "$cmake" --build "$build" --target install-llvm-libraries install-llvm-headers install-llvm-config install-cmake-exports
 "$cmake" --build "$build" --target install-clang-libraries install-clang-headers install-lld-libraries install-lld-headers
 "$cmake" --build "$build" --target install-distribution
+llvm_config=$prefix/lib/cmake/llvm/LLVMConfig.cmake
+awk '/^set\(LLVM_DEFAULT_EXTERNAL_LIT / { print "set(LLVM_DEFAULT_EXTERNAL_LIT \"\")"; next } { print }' "$llvm_config" > "$llvm_config.tmp"
+mv "$llvm_config.tmp" "$llvm_config"
 cp "$zprefix/lib/libz.a" "$prefix/lib/libz.a"
 cp "$zprefix/include/zlib.h" "$zprefix/include/zconf.h" "$prefix/include/"
 (cd "$prefix" && find . -mindepth 1 | LC_ALL=C sort) > "$STATE_DIR/all.files"
