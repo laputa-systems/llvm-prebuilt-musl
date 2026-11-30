@@ -76,9 +76,26 @@ jobs:
         with:
           target: ${{ matrix.target }}
 
+  build-darwin:
+    name: Build (aarch64-apple-darwin)
+    needs: preflight
+    runs-on: xcode-27
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - uses: ./.github/actions/build-darwin
+
   release:
     name: Create pre-release
-    needs: [preflight, build]
+    needs: [preflight, build, build-darwin]
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
     permissions:
@@ -129,14 +146,16 @@ jobs:
         run: |
           version=$(jaq -r '.inputs[] | select(.name == "llvm-project") | .version' sources.lock.json)
           expected=$(
-            for target in aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
+            for target in aarch64-unknown-linux-musl x86_64-unknown-linux-musl aarch64-apple-darwin; do
               arch=${target%%-*}
               for product in llvm llvm-dev; do
                 printf '%s-%s-%s.tar.xz\n%s-%s-%s.manifest.json\n' \
                   "$product" "$version" "$target" "$product" "$version" "$target"
               done
-              printf 'clang+llvm-%s-%s-linux-musl.tar.xz\nclang+llvm-%s-%s-linux-musl-dev.tar.xz\n' \
-                "$version" "$arch" "$version" "$arch"
+              if [[ "$target" == *-linux-musl ]]; then
+                printf 'clang+llvm-%s-%s-linux-musl.tar.xz\nclang+llvm-%s-%s-linux-musl-dev.tar.xz\n' \
+                  "$version" "$arch" "$version" "$arch"
+              fi
             done | LC_ALL=C sort
           )
           actual="$(cd dist && find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)"
@@ -159,8 +178,10 @@ jobs:
         run: |
           for manifest in dist/*.manifest.json; do
             archive=${manifest%.manifest.json}.tar.xz
-            legacy=dist/$(jaq -r .legacy_asset "$manifest")
-            cmp "$archive" "$legacy" || { echo "$legacy differs from $archive" >&2; exit 1; }
+            legacy=$(jaq -r '.legacy_asset // empty' "$manifest")
+            if [[ -n "$legacy" ]]; then
+              cmp "$archive" "dist/$legacy" || { echo "dist/$legacy differs from $archive" >&2; exit 1; }
+            fi
           done
 
       - name: Consolidate SHA256SUMS

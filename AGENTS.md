@@ -119,13 +119,13 @@ docs/                              Design notes, validation checklist, bootstrap
 
 ## CI
 
-- `ci.yml` (dispatch only) builds and verifies both targets on any ref without publishing.
+- `ci.yml` builds and verifies both Linux targets and the native Darwin target on pull requests affecting build inputs and on demand without publishing.
 - `release.yml` (dispatch only, default branch only) runs the same steps through
   `.github/actions/build/action.yml`, then checks every asset against the commit and `sources.lock.json`
   and publishes the pre-release `release-<sha>` with `SHA256SUMS`. Assets keep the legacy
   `clang+llvm-<version>-<arch>-linux-musl[-dev].tar.xz` names beside the standard ones; consumers pin them
   (README lists them), so do not rename or drop them.
-- Runners are `ubuntu-26.04` (x86_64) and `ubuntu-26.04-arm` (aarch64). Caches: the pinned source archives
+- Runners are `ubuntu-26.04` (x86_64 Linux), `ubuntu-26.04-arm` (aarch64 Linux), and `xcode-27` (aarch64 Darwin, Xcode SDK 27.2). Caches: the pinned source archives
   (keyed by the hash of the lock, re-verified on use) and ccache (key includes architecture, LLVM version,
   and a hash of the image, cache file, build script, patches, and lock). Neither is needed for correctness.
 - Release notes come from the shared `Write release notes` step (commits since the previous release).
