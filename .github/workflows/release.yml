@@ -179,9 +179,15 @@ jobs:
           for manifest in dist/*.manifest.json; do
             archive=${manifest%.manifest.json}.tar.xz
             legacy=$(jaq -r '.legacy_asset // empty' "$manifest")
-            if [[ -n "$legacy" ]]; then
-              cmp "$archive" "dist/$legacy" || { echo "dist/$legacy differs from $archive" >&2; exit 1; }
-            fi
+            case "$manifest" in
+              *-linux-musl.manifest.json)
+                [[ -n "$legacy" ]] || { echo "$manifest names no legacy asset" >&2; exit 1; }
+                cmp "$archive" "dist/$legacy" || { echo "dist/$legacy differs from $archive" >&2; exit 1; }
+                ;;
+              *)
+                [[ -z "$legacy" ]] || { echo "$manifest names an unexpected legacy asset $legacy" >&2; exit 1; }
+                ;;
+            esac
           done
 
       - name: Consolidate SHA256SUMS
