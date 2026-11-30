@@ -9,42 +9,9 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install jaq
-      shell: bash -euo pipefail {0}
-      run: |
-        sh scripts/install-jaq.sh "$RUNNER_TEMP/bin"
-        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-    - name: Load pinned versions
-      shell: bash -euo pipefail {0}
-      env:
-        TARGET: ${{ inputs.target }}
-      run: |
-        {
-          echo "LLVM_ARCH=${TARGET%%-*}"
-          echo "LLVM_VERSION=$(jaq -r '.inputs[] | select(.name == "llvm-project") | .version' sources.lock.json)"
-        } >> "$GITHUB_ENV"
-
-    # Caches only save time; `make fetch` verifies the archives whatever the
-    # cache contained, and ccache never changes build results.
-    - name: Restore pinned source archives
-      id: source-cache
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - uses: ./.github/actions/prepare
       with:
-        path: .work/download
-        key: sources-${{ hashFiles('sources.lock.json') }}
-
-    - name: Fetch and verify sources
-      shell: bash -euo pipefail {0}
-      run: make fetch
-
-    - name: Save pinned source archives
-      if: steps.source-cache.outputs.cache-hit != 'true'
-      continue-on-error: true
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: .work/download
-        key: sources-${{ hashFiles('sources.lock.json') }}
+        target: ${{ inputs.target }}
 
     - name: Compute ccache key
       shell: bash -euo pipefail {0}

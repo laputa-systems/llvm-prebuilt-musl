@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - .github/actions/build/**
+      - .github/actions/**
       - .github/workflows/ci.yml
       - Makefile
       - cmake/**
@@ -27,9 +27,6 @@ defaults:
 env:
   GIT_TERMINAL_PROMPT: 0
 
-# Builds and verifies both architectures without publishing: on pull requests
-# that change a build input, and on demand for any ref. release.yml runs the
-# same steps.
 jobs:
   build:
     name: Build (${{ matrix.target }})
@@ -54,3 +51,19 @@ jobs:
       - uses: ./.github/actions/build
         with:
           target: ${{ matrix.target }}
+
+  build-darwin:
+    name: Build (aarch64-apple-darwin)
+    runs-on: xcode-27
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - uses: ./.github/actions/build-darwin
