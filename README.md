@@ -6,8 +6,8 @@ startup objects, built by the packaged clang with compiler-rt, so a program can
 be linked against a GCC-free musl without building one first. Packages target
 their own architecture and contain the X86 and AArch64 compiler backends, with
 compiler-rt for both, so either package also links the other architecture
-against a sysroot the caller supplies. They also contain the BPF backend for
-freestanding eBPF objects (`-target bpf`, `-ffreestanding -nostdinc`).
+against a sysroot the caller supplies. They also contain the WebAssembly backend
+and the BPF backend for freestanding eBPF objects (`-target bpf`, `-ffreestanding -nostdinc`).
 The tools and shared libraries are dynamically linked against musl and nothing
 else (`libc.musl-<arch>.so.1`). They are built in two stages so that nothing
 shipped contains GNU runtime code: libc++, libc++abi, libunwind, compiler-rt,
@@ -47,7 +47,7 @@ files are in the separate development package.
 ## Development package
 
 `clang+llvm-<version>-<arch>-linux-musl-dev.tar.xz` holds `bin/llvm-config`, the
-static LLVM component libraries for the X86, AArch64, and BPF targets, `include/llvm`,
+static LLVM component libraries for X86, AArch64, BPF, and WebAssembly, `include/llvm`,
 `include/llvm-c`, the CMake exports under `lib/cmake/llvm`, and the
 clang-built static zlib (`lib/libz.a`, `zlib.h` in `include/`) that
 `llvm-config --system-libs` names as `-lz`. It also carries the complete Clang
@@ -174,13 +174,12 @@ target's headers come from the consumer, and the dynamic loader is the system's.
 
 ## Patches
 
-The build applies one local LLVM patch, an iterative rewrite of the Dead Store
-Elimination dominator-tree walk that cannot overflow a small stack. See
-[`patches/README.md`](patches/README.md).
+The build applies local LLVM patches for the Dead Store Elimination walk and
+the Clang help footer. See [`patches/README.md`](patches/README.md).
 
 ## Building
 
-The build runs in containers and needs Docker, `curl`, and `jaq`
+The Linux build runs in containers and needs Docker, `curl`, and `jaq`
 (`sh scripts/install-jaq.sh <dir>` installs the pinned release). Builds take
 hours; a ccache directory under `.work/` makes later ones faster.
 
@@ -194,8 +193,9 @@ hours; a ccache directory under `.work/` makes later ones faster.
 | `make clean` | Remove this target's build tree and packages |
 
 `TARGET` selects the package, `x86_64-unknown-linux-musl` or
-`aarch64-unknown-linux-musl`, and defaults to the host's architecture. Docker
-emulates the other architecture, slowly.
+`aarch64-unknown-linux-musl`, or `aarch64-apple-darwin`. It defaults to the
+host's Linux architecture, including on Apple Silicon. Select the Darwin target
+explicitly for a native macOS build. Linux release qualification runs natively.
 
 `sources.lock.json` pins every download: the LLVM, musl, zlib, and mimalloc
 versions, URLs, and sha256 digests. `make fetch` verifies each archive on every
@@ -207,22 +207,22 @@ names as the source.
 ## Releases
 
 `.github/workflows/release.yml` publishes a release. Dispatch it on the default
-branch only: it builds and verifies both targets, checks `SHA256SUMS` with
-`sha256sum -c`, and creates the pre-release `release-<commit sha>`, failing if
-that tag exists. `.github/workflows/ci.yml` builds and verifies both targets
-on any branch without publishing. Releases made before this layout keep their
+branch only after CI passes at that commit. It builds and verifies both Linux
+targets and Darwin arm64, checks `SHA256SUMS` with `sha256sum -c`, and creates
+the pre-release `release-<commit sha>`, failing if that tag exists.
+`.github/workflows/ci.yml` builds and verifies all three targets on demand and
+for pull requests affecting build inputs without publishing. Releases made before
+this layout keep their
 `llvm-musl-<version>-<short sha>` tags.
 
-Each target publishes two layouts of the same bytes:
+Each target publishes `llvm-<version>-<target>.tar.xz` and
+`llvm-dev-<version>-<target>.tar.xz` with manifests recording the version,
+target, source commit, lock digest, archive size, and archive digest.
 
-- `llvm-<version>-<target>.tar.xz` and `llvm-dev-<version>-<target>.tar.xz`, each
-  with a `.manifest.json` naming the version, target, source commit, and the
-  SHA-256 of `sources.lock.json`. Each manifest also records the archive's
-  size in bytes and SHA-256.
-- `clang+llvm-<version>-<arch>-linux-musl.tar.xz` and the matching `-dev`
-  archive, the original names. These stay because consumers pin them:
-  laputa-systems/chromium-build, joshuarli/stats, joshuarli/slsk, the
-  stuff fleet's musl toolchain policy, bctl, and hydrogen.
+Linux targets also publish `clang+llvm-<version>-<arch>-linux-musl.tar.xz` and
+the matching `-dev` archive with the same bytes. Consumers pin these names:
+laputa-systems/chromium-build, joshuarli/stats, joshuarli/slsk, the
+stuff fleet's musl toolchain policy, bctl, and hydrogen.
 
 ## Rust
 
@@ -286,4 +286,6 @@ export CFLAGS_aarch64_unknown_linux_musl="--target=aarch64-linux-musl --sysroot=
 On a native Apple Silicon host with Xcode, `make build TARGET=aarch64-apple-darwin`
 and `make verify TARGET=aarch64-apple-darwin` build and validate compiler and
 development archives. The build downloads the pinned owned CMake and Ninja
-tools and uses the installed macOS SDK and system libc++.
+tools and uses the installed macOS SDK and system libc++. The compiler archive
+does not include Darwin compiler-rt builtins; links requiring them can fail.
+See [LLVM-2](TODO.md) for the open work.

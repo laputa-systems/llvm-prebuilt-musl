@@ -9,10 +9,11 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
   machinery handles the fact that the shipped defaults (libc++, compiler-rt, libunwind) are not
   installed yet: builtins are built first, and the runtimes configure with `--unwindlib=none` and
   `-nostdlib++` when the driver supports them. No compiler probe results are pre-seeded.
-- **Bootstrap.** The previous design self-hosted Clang (build the tools, then rebuild them with the
-  result). That is not needed to produce musl-linked tools, and it is not limited by CMake to two stages
-  (`BOOTSTRAP_` variables nest). It does change the code generation of the shipped compiler, which is
-  why tool speed is compared in [the bootstrap comparison](bootstrap-comparison.md). It is not a supported mode of this repository.
+- **Bootstrap.** Stage 1 uses Alpine tools to build Clang and its runtimes. Stage 2
+  rebuilds the shipped tools and development libraries with stage 1 Clang and
+  the Clang-built runtimes. This removes GNU runtime code from shipped files.
+  The [bootstrap comparison](bootstrap-comparison.md) describes an earlier,
+  single-build experiment and does not measure the current build.
 - **Tool code generation.** `CMAKE_BUILD_TYPE=Release` gives `-O3 -DNDEBUG`, which is what the
   previously shipped (stage-2) compiler used; the `-O2` seen in the old stage-1 flags never reached it.
   Alpine's clang additionally defaults to stack protection, stack-clash probes, and `_FORTIFY_SOURCE=2`;
@@ -67,8 +68,8 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
 - **Runtime paths and unwinding.** Compilation of libc++, libc++abi, libunwind and both architectures' compiler-rt builtins maps the container's `/work` prefix to a relative path. The Linux compiler-rt startup objects omit the legacy frame-registration calls. Installed-package validation checks every runtime archive and object, including `lib/musl/`, for `/work/` paths and both architectures' startup objects for frame-registration imports, then exercises C++ exceptions and C unwinding with the bundled libraries.
 - **Distribution.** `LLVM_DISTRIBUTION_COMPONENTS` lists the tools plus the runtime install targets
   (`builtins`, `cxx`, `cxxabi`, `unwind`); `install-distribution` builds and installs exactly those.
-  Nothing is built and then deleted. C++ module sources and libunwind headers are turned off to keep
-  the package contents unchanged from earlier releases.
+  Stage 2 installs development components separately and packages them as an
+  overlay. C++ module sources and libunwind headers are turned off.
 - **Alpine boundary.** Alpine packages are build inputs only. At use time the package needs the target's
   musl headers, but not its startup objects or `libc.a` (they come from the package), and not Alpine's
   libclang, libstdc++, libgcc, or zlib. Both images use Alpine 3.24.2, pinned by digest with exact apk versions as the fleet's musl toolchain

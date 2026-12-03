@@ -38,7 +38,7 @@ is caught:
   destructors, libc++ facilities, RTTI, `__int128` and `long double` builtins.
 - Multi-translation-unit `-flto=thin` (dynamic and static) with a check that cross-module inlining
   happened and a non-LTO control.
-- The compiled-in backends (X86, AArch64, BPF), LLVM utilities, zlib debug-section compression through lld and
+- The compiled-in backends (X86, AArch64, BPF, WebAssembly), LLVM utilities, zlib debug-section compression through lld and
   `llvm-symbolizer`, archives, and a libclang C API client.
 
 The development package is checked with `scripts/check-dev-sdk.sh`, which asserts the Clang and LLD
