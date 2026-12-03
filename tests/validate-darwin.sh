@@ -74,6 +74,10 @@ printf '%s\n' '#include <iostream>' 'int main() { std::cout << "darwin C++\\n"; 
 "$prefix/bin/clang++" -isysroot "$sdk" "$scratch/main.cpp" -o "$scratch/cxx"
 "$scratch/c"
 "$scratch/cxx"
+"$prefix/bin/clang" -isysroot "$sdk" -g -c "$scratch/main.c" -o "$scratch/debug.o"
+"$prefix/bin/clang" -isysroot "$sdk" "$scratch/debug.o" -o "$scratch/debug"
+"$prefix/bin/dsymutil" --verify-dwarf=output "$scratch/debug" -o "$scratch/debug.dSYM"
+"$prefix/bin/llvm-objdump" --section-headers "$scratch/debug.dSYM/Contents/Resources/DWARF/debug" | grep -q '__debug_info'
 [ "$("$prefix/bin/llvm-config" --targets-built)" = 'X86 AArch64 BPF WebAssembly' ]
 [ "$("$prefix/bin/llvm-config" --prefix)" = "$prefix" ]
 # shellcheck disable=SC2046
