@@ -1,7 +1,16 @@
 Prefix: LLVM
-Next: 3
+Next: 4
 
 # Open work
+
+### LLVM-3 · P2 · Package ships no musl headers, so clang needs a host musl-dev
+
+- **Area:** Packaging
+- **Where:** scripts/build.sh (build_musl, write_driver_config); docs/design.md
+- **Problem:** The package bundles musl 1.2.6's libc.a and startup objects but no headers, so the owned clang compiles C only where the host supplies musl headers. On Debian and Ubuntu the only source is musl-dev, which depends on gcc-<arch>-linux-gnu, so a glibc host cannot use the owned clang without installing GCC. Reproduced in debian:13 with release-074de1d2: `clang hello.c` fails with 'stdio.h' file not found; consumers (stuff scripts/setup-dev, joshuarli/ctrs, joshuarli/img; fleet ticket STUF-126) work around it by running musl's `make install-headers` from the pinned tarball and wrapping cc with -isystem.
+- **Recommendation:** Install the bundled musl's headers (make install-headers from the same source) into the package, e.g. lib/musl/include, and add -isystem <CFGDIR>/../lib/musl/include to <arch>-unknown-linux-musl.cfg so the headers always match the linked libc.a; validate by compiling and running a C program in a debian:13 container with only the `musl` package installed. Consider also shipping a musl-linked shared libunwind under the libgcc_s.so.1 soname, which musl-hosted rustc needs on non-Alpine hosts.
+- **Fix with:** none
+- **Effort:** M
 
 ### LLVM-2 · P3 · Darwin package ships clang without compiler-rt builtins
 
