@@ -4,7 +4,7 @@
 # (Alpine) compiler. The runtimes -- compiler-rt builtins, libc++, libc++abi,
 # libunwind -- are built by the same tree with the clang it just produced.
 # Settings that depend on the environment (compilers, target triple, install
-# prefix, ccache) are passed by scripts/build.sh, not set here.
+# prefix, kache) are passed by scripts/build.sh, not set here.
 
 # -- Build configuration -------------------------------------------------------
 # Release without overriding the flags: the compiler tools are built with
