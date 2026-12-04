@@ -19,7 +19,7 @@ set -euo pipefail
 
 : "${LLVM_VERSION:?}" "${MUSL_VERSION:?}" "${ZLIB_VERSION:?}" "${MIMALLOC_VERSION:?}" "${LLVM_ARCH:?x86_64 or aarch64}"
 LLVM_PARALLEL_LINK_JOBS="${LLVM_PARALLEL_LINK_JOBS:-2}"
-LLVM_USE_CCACHE="${LLVM_USE_CCACHE:-0}"
+LLVM_USE_KACHE="${LLVM_USE_KACHE:-0}"
 
 REPO=/work/repo
 SRC=/work/src
@@ -55,7 +55,7 @@ mkdir -p "$STATE/logs" "$DIST"
 exec > >(tee -a "${STATE}/logs/build.log") 2>&1
 on_exit() {
     local status=$?
-    if [ "$LLVM_USE_CCACHE" = 1 ]; then ccache --show-stats; fi
+    if [ "$LLVM_USE_KACHE" = 1 ]; then kache stats --since "${SECONDS}s" || true; fi
     exit "$status"
 }
 trap on_exit EXIT
@@ -92,9 +92,8 @@ CMAKE_ARGS=(
     -DLLVM_DEFAULT_TARGET_TRIPLE="${TARGET_TRIPLE}"
     -DLLVM_PARALLEL_LINK_JOBS="${LLVM_PARALLEL_LINK_JOBS}"
 )
-if [ "$LLVM_USE_CCACHE" = 1 ]; then
-    CMAKE_ARGS+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
-    ccache --zero-stats
+if [ "$LLVM_USE_KACHE" = 1 ]; then
+    CMAKE_ARGS+=(-DCMAKE_C_COMPILER_LAUNCHER=kache -DCMAKE_CXX_COMPILER_LAUNCHER=kache)
 fi
 
 # -- configure -------------------------------------------------------------------
@@ -344,8 +343,8 @@ CMAKE_ARGS2=(
     -DCMAKE_SHARED_LINKER_FLAGS=
     -DCMAKE_MODULE_LINKER_FLAGS=
 )
-if [ "$LLVM_USE_CCACHE" = 1 ]; then
-    CMAKE_ARGS2+=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+if [ "$LLVM_USE_KACHE" = 1 ]; then
+    CMAKE_ARGS2+=(-DCMAKE_C_COMPILER_LAUNCHER=kache -DCMAKE_CXX_COMPILER_LAUNCHER=kache)
 fi
 config2_id=$({
     cat "${REPO}/cmake/llvm-musl-distribution.cmake"

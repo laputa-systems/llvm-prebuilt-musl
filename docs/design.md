@@ -83,9 +83,10 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
 - **Reruns.** `build.sh` hashes the configuration inputs (cache file, CMake arguments, host compiler
   version) and reconfigures from an empty build tree when the hash changes; otherwise ninja is
   incremental. Cleanup only touches the build tree, the install prefix, and `WORK_DIR` state.
-- **ccache.** LLVM uses CMake precompiled headers, which ccache refuses unless
-  `CCACHE_SLOPPINESS=pch_defines,time_macros` (set by the Makefile). ccache statistics print at the end
-  of every build log.
+- **kache.** The owned kache from the owned-tools image is the CMake compiler launcher
+  (`USE_KACHE=0` turns it off). It keys precompiled headers by their contents and needs no sloppiness
+  setting; the Makefile only sets its store (`KACHE_CACHE_DIR`), size limit and base directory. kache statistics
+  for the build print at the end of every build log.
 
 ## Darwin arm64
 

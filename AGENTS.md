@@ -58,7 +58,7 @@ selects the package (default: host architecture) and derives the architecture an
 `MIMALLOC_VERSION`, which the Makefile reads from the lock. Other knobs: `WORK_DIR` (all generated
 files, default `.work/`, git-ignored; repomod skips it), `LLVM_DIR` (an existing checkout of the pinned
 release; it is patched, never deleted), `MUSL_DIR`, `OUT_DIR` (release assets, default `dist/release`),
-`USE_CCACHE=0`, `LLVM_PARALLEL_LINK_JOBS` (default 2: linking LLVM tools needs several GiB each).
+`USE_KACHE=0`, `LLVM_PARALLEL_LINK_JOBS` (default 2: linking LLVM tools needs several GiB each).
 Outputs: `.work/<arch>/dist/clang+llvm-<version>-<arch>-linux-musl.tar.xz` (and `-dev`), a `.manifest`,
 and `.work/<arch>/logs/build.log`; `dist/release/` holds each package under both asset names plus manifests.
 
@@ -87,7 +87,7 @@ A CI run (both Linux jobs and the Darwin job) is slow and expensive. Dispatch
 ```
 sources.lock.json                  Pinned LLVM, musl, zlib, and mimalloc versions, URLs, sha256 (Makefile, scripts, CI)
 Makefile                           Thin entry points; derives architecture and Docker platform from TARGET
-docker/build.Dockerfile            Alpine 3.24.2 build image (clang22, lld22, cmake, ninja, ccache, zlib-static, ...)
+docker/build.Dockerfile            Alpine 3.24.2 build image (clang22, lld22, cmake, ninja, the owned kache (from the owned-tools image), zlib-static, ...)
 docker/validate.Dockerfile         Clean consumer image: Alpine 3.24.2 musl-dev only, no compiler or linker
 cmake/llvm-musl-distribution.cmake Initial CMake cache: what is built, how, and the distribution components
 scripts/lock.sh                    jaq readers for sources.lock.json (sourced by the fetch and package scripts)
@@ -111,7 +111,7 @@ docs/                              Design notes, validation checklist, bootstrap
 ## Documentation
 
 - [docs/design.md](docs/design.md): compilers, runtimes, linkage, runtime layout, bundled libc, distribution,
-  Alpine boundary, source pinning, reruns, and ccache.
+  Alpine boundary, source pinning, reruns, and kache.
 - [docs/validation.md](docs/validation.md): what `scripts/build.sh` and `scripts/validate.sh` check.
 - [docs/bootstrap-comparison.md](docs/bootstrap-comparison.md): measurements against the previous
   self-hosted bootstrap build.
@@ -126,6 +126,6 @@ docs/                              Design notes, validation checklist, bootstrap
   `clang+llvm-<version>-<arch>-linux-musl[-dev].tar.xz` names beside the standard ones; consumers pin them
   (README lists them), so do not rename or drop them.
 - Runners are `ubuntu-26.04` (x86_64 Linux), `ubuntu-26.04-arm` (aarch64 Linux), and `xcode-27` (aarch64 Darwin, Xcode SDK 27.2). Caches: the pinned source archives
-  (keyed by the hash of the lock, re-verified on use) and ccache (key includes architecture, LLVM version,
+  (keyed by the hash of the lock, re-verified on use) and kache (key includes architecture, LLVM version,
   and a hash of the image, cache file, build script, patches, and lock). Neither is needed for correctness.
 - Release notes come from the shared `Write release notes` step (commits since the previous release).
