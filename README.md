@@ -181,7 +181,7 @@ the Clang help footer. See [`patches/README.md`](patches/README.md).
 
 The Linux build runs in containers and needs Docker, `curl`, and `jaq`
 (`sh scripts/install-jaq.sh <dir>` installs the pinned release). Builds take
-hours; a ccache directory under `.work/` makes later ones faster.
+hours; a kache directory under `.work/` makes later ones faster.
 
 | Command | What |
 |---------|------|
