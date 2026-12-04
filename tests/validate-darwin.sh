@@ -42,7 +42,7 @@ while IFS= read -r path; do
             kind=$(file -b "$path")
             case $kind in *dynamically\ linked\ shared\ library*) dylib=1 ;; *) dylib=0 ;; esac
             otool -L "$path" > "$scratch/deps"
-            awk -v dylib="$dylib" 'NR > 1 && !(NR == 2 && dylib) && $1 != "/usr/lib/libSystem.B.dylib" && $1 != "/usr/lib/libc++.1.dylib" { print; exit 1 }' "$scratch/deps"
+            awk -v path="${path#"$prefix"/}" -v dylib="$dylib" -f "$script_dir/check-darwin-dependencies.awk" "$scratch/deps"
             ;;
         *archive*)
             strings "$path" > "$scratch/strings"
