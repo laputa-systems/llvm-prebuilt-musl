@@ -131,6 +131,7 @@ package:
 	sh scripts/package.sh "$(OUT_DIR)"
 
 test:
+	sh tests/darwin-dependencies.sh
 	sh tests/release-assets.sh
 	sh tests/dev-sdk.sh
 
