@@ -16,6 +16,11 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
   single-build experiment and does not measure the current build.
 - **Tool code generation.** `CMAKE_BUILD_TYPE=Release` gives `-O3 -DNDEBUG`, which is what the
   previously shipped (stage-2) compiler used; the `-O2` seen in the old stage-1 flags never reached it.
+  Everything built for the package's own architecture (tools, zlib, mimalloc, compiler-rt builtins,
+  libc++, libc++abi, libunwind, and musl) targets the fleet CPU floor: `-march=x86-64-v3 -madx -maes
+  -mpclmul` on x86_64 and `-march=armv8-a+crypto` on aarch64 (`CPU_FLAGS` in `scripts/build.sh`);
+  mimalloc's default arm64 `-march=armv8.1-a` is turned off. The other architecture's builtins and crt
+  objects keep that target's default CPU. The Darwin package is built with `-mcpu=apple-m1`.
   Alpine's clang additionally defaults to stack protection, stack-clash probes, and `_FORTIFY_SOURCE=2`;
   those are switched off for the tools so the build image's distro patches do not change the shipped
   compiler (see [the bootstrap comparison](bootstrap-comparison.md) for the size and speed they cost).

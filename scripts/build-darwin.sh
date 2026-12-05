@@ -42,7 +42,7 @@ zprefix=$STATE_DIR/zlib
 "$cmake" -G Ninja -S "$ZLIB_DIR" -B "$STATE_DIR/zlib-build" \
     -DCMAKE_MAKE_PROGRAM="$ninja" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_SYSROOT="$sdk" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DCMAKE_INSTALL_PREFIX="$zprefix" \
-    -DCMAKE_C_COMPILER="$(xcrun --find clang)" -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_TESTING=OFF
+    -DCMAKE_C_COMPILER="$(xcrun --find clang)" -DCMAKE_C_FLAGS=-mcpu=apple-m1 -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_TESTING=OFF
 "$cmake" --build "$STATE_DIR/zlib-build" --target install
 version=$(lock_field llvm-project version)
 name=llvm-$version-aarch64-apple-darwin
@@ -55,7 +55,7 @@ build=$STATE_DIR/build
     -DCMAKE_SUPPRESS_REGENERATION=ON \
     -DLLVM_DEFAULT_TARGET_TRIPLE=arm64-apple-darwin -DLLVM_PARALLEL_LINK_JOBS="${LLVM_PARALLEL_LINK_JOBS:-2}" \
     -DLLVM_ENABLE_LIBEDIT=OFF \
-    -DCMAKE_C_FLAGS="-ffile-prefix-map=$WORK_DIR=." -DCMAKE_CXX_FLAGS="-ffile-prefix-map=$WORK_DIR=." \
+    -DCMAKE_C_FLAGS="-mcpu=apple-m1 -ffile-prefix-map=$WORK_DIR=." -DCMAKE_CXX_FLAGS="-mcpu=apple-m1 -ffile-prefix-map=$WORK_DIR=." \
     -DZLIB_LIBRARY="$zprefix/lib/libz.a" -DZLIB_INCLUDE_DIR="$zprefix/include"
 vars=$build/tools/llvm-config/BuildVariables.inc
 awk -v zlib="$zprefix/lib/libz.a" '

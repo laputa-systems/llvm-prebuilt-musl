@@ -7,9 +7,15 @@
 # prefix, kache) are passed by scripts/build.sh, not set here.
 
 # -- Build configuration -------------------------------------------------------
-# Release without overriding the flags: the compiler tools are built with
-# LLVM's default "-O3 -DNDEBUG".
+# Release without overriding the optimization flags: the compiler tools are
+# built with LLVM's default "-O3 -DNDEBUG".
 set(CMAKE_BUILD_TYPE Release CACHE STRING "")
+# The fleet CPU floor for the package's own architecture, passed by
+# scripts/build.sh ahead of this file. It goes to the tools and to the runtimes
+# built for the same architecture; never -march=native.
+if(NOT LLVM_MUSL_CPU_FLAGS)
+  message(FATAL_ERROR "LLVM_MUSL_CPU_FLAGS is not set: pass -DLLVM_MUSL_CPU_FLAGS=... before -C")
+endif()
 # Alpine's packaged clang hardens by default: stack protection, stack-clash
 # probes, and _FORTIFY_SOURCE=2 (which routes memory and string calls through
 # fortify-headers). Upstream's driver, and so the bootstrap-built compiler this
@@ -17,8 +23,8 @@ set(CMAKE_BUILD_TYPE Release CACHE STRING "")
 # independent of the build image's distro patches. These flags apply to the LLVM
 # tools only: the runtimes are separate CMake projects built by the new clang and
 # do not inherit them.
-set(CMAKE_C_FLAGS "-fno-stack-protector -fno-stack-clash-protection -U_FORTIFY_SOURCE" CACHE STRING "")
-set(CMAKE_CXX_FLAGS "-fno-stack-protector -fno-stack-clash-protection -U_FORTIFY_SOURCE" CACHE STRING "")
+set(CMAKE_C_FLAGS "${LLVM_MUSL_CPU_FLAGS} -fno-stack-protector -fno-stack-clash-protection -U_FORTIFY_SOURCE" CACHE STRING "")
+set(CMAKE_CXX_FLAGS "${LLVM_MUSL_CPU_FLAGS} -fno-stack-protector -fno-stack-clash-protection -U_FORTIFY_SOURCE" CACHE STRING "")
 
 # -- Compiler tools ------------------------------------------------------------
 set(LLVM_TARGETS_TO_BUILD "X86;AArch64;BPF;WebAssembly" CACHE STRING "")
@@ -59,7 +65,8 @@ set(LLVM_ENABLE_RUNTIMES "compiler-rt;libcxx;libcxxabi;libunwind" CACHE STRING "
 # __config_site and the archives do not depend on the consumer's triple spelling.
 set(LLVM_ENABLE_PER_TARGET_RUNTIME_DIR OFF CACHE BOOL "")
 
-# compiler-rt: builtins only, for the package's own architecture.
+# compiler-rt: builtins only, for the package's own architecture, so they and
+# the runtimes below take the CPU floor too.
 set(COMPILER_RT_DEFAULT_TARGET_ONLY ON CACHE BOOL "")
 set(COMPILER_RT_BUILD_SANITIZERS OFF CACHE BOOL "")
 set(COMPILER_RT_BUILD_XRAY OFF CACHE BOOL "")
@@ -71,15 +78,15 @@ set(COMPILER_RT_BUILD_GWP_ASAN OFF CACHE BOOL "")
 set(COMPILER_RT_BUILD_CTX_PROFILE OFF CACHE BOOL "")
 set(BUILTINS_CMAKE_ARGS
     "-DCOMPILER_RT_CRT_USE_EH_FRAME_REGISTRY=OFF"
-    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=."
+    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=. ${LLVM_MUSL_CPU_FLAGS}"
     CACHE STRING "")
 
 # libc++, libc++abi, libunwind: static archives only, musl flavor.
 # Stage 2 links these static runtimes into libclang.so and libLTO.so.
 set(RUNTIMES_CMAKE_ARGS
     "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
-    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=."
-    "-DCMAKE_CXX_FLAGS_INIT=-ffile-prefix-map=/work=."
+    "-DCMAKE_C_FLAGS_INIT=-ffile-prefix-map=/work=. ${LLVM_MUSL_CPU_FLAGS}"
+    "-DCMAKE_CXX_FLAGS_INIT=-ffile-prefix-map=/work=. ${LLVM_MUSL_CPU_FLAGS}"
     CACHE STRING "")
 set(LIBCXX_HAS_MUSL_LIBC ON CACHE BOOL "")
 set(LIBCXX_ENABLE_SHARED OFF CACHE BOOL "")
