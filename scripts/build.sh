@@ -38,6 +38,14 @@ case "$LLVM_ARCH" in
     x86_64) CROSS_ARCH=aarch64 ;;
     *) CROSS_ARCH=x86_64 ;;
 esac
+# The fleet CPU floor for code that runs on the package's own architecture: the
+# shipped tools, their zlib and mimalloc, the runtimes, and the bundled musl. The
+# other architecture's compiler-rt (build_cross_runtimes) keeps its target
+# default, since the floor flags of this architecture do not apply to it.
+case "$LLVM_ARCH" in
+    x86_64) CPU_FLAGS="-march=x86-64-v3 -madx -maes -mpclmul" ;;
+    *) CPU_FLAGS="-march=armv8-a+crypto" ;;
+esac
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -85,6 +93,7 @@ grep -q "^#define MI_MALLOC_VERSION ${mimalloc_version_define} " "${MIMALLOC_SRC
 runtime_dir="lib/clang/${LLVM_VERSION%%.*}/lib/linux"
 
 CMAKE_ARGS=(
+    -DLLVM_MUSL_CPU_FLAGS="${CPU_FLAGS}"
     -C "${REPO}/cmake/llvm-musl-distribution.cmake"
     -DCMAKE_C_COMPILER=clang
     -DCMAKE_CXX_COMPILER=clang++
@@ -152,6 +161,7 @@ build_musl() {
     (
         cd "$build"
         CC="${prefix}/bin/clang" \
+        CFLAGS="${CPU_FLAGS}" \
         AR="${prefix}/bin/llvm-ar" \
         RANLIB="${prefix}/bin/llvm-ranlib" \
         LIBCC="${prefix}/${runtime_dir}/libclang_rt.builtins-${LLVM_ARCH}.a" \
@@ -288,7 +298,7 @@ cp -a "$ZLIB_SRC" "${STATE}/zlib-build"
 (
     cd "${STATE}/zlib-build"
     CC="${STAGE1}/bin/clang" AR="${STAGE1}/bin/llvm-ar" RANLIB="${STAGE1}/bin/llvm-ranlib" \
-    CFLAGS="-O2 -fPIC" ./configure --static --prefix="$ZLIB_PREFIX"
+    CFLAGS="-O2 -fPIC ${CPU_FLAGS}" ./configure --static --prefix="$ZLIB_PREFIX"
     make -j"$(getconf _NPROCESSORS_ONLN)" libz.a
     make install
 )
@@ -298,7 +308,8 @@ cp -a "$ZLIB_SRC" "${STATE}/zlib-build"
 # a browser-sized program then exceeds the kernel's default vm.max_map_count of
 # 65530 and fails with "LLVM ERROR: out of memory" while memory is free. mimalloc
 # reserves large segments instead. Stage 2's executables take its static archive
-# whole, so it replaces musl's malloc for the process.
+# whole, so it replaces musl's malloc for the process. MI_NO_OPT_ARCH drops
+# mimalloc's default -march=armv8.1-a on arm64, which is above the CPU floor.
 phase "stage 1: mimalloc ${MIMALLOC_VERSION}"
 MIMALLOC_PREFIX="${STATE}/mimalloc"
 MIMALLOC_BUILD="${STATE}/mimalloc-build"
@@ -306,12 +317,14 @@ rm -rf "$MIMALLOC_BUILD" "$MIMALLOC_PREFIX"
 cmake -G Ninja -S "$MIMALLOC_SRC" -B "$MIMALLOC_BUILD" -Wno-dev \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_COMPILER="${STAGE1}/bin/clang" \
+    -DCMAKE_C_FLAGS="${CPU_FLAGS}" \
     -DCMAKE_AR="${STAGE1}/bin/llvm-ar" \
     -DCMAKE_RANLIB="${STAGE1}/bin/llvm-ranlib" \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
     -DCMAKE_INSTALL_PREFIX="$MIMALLOC_PREFIX" \
     -DMI_LIBC_MUSL=ON \
     -DMI_OVERRIDE=ON \
+    -DMI_NO_OPT_ARCH=ON \
     -DMI_BUILD_SHARED=OFF \
     -DMI_BUILD_OBJECT=OFF \
     -DMI_BUILD_TESTS=OFF \
@@ -328,6 +341,7 @@ MIMALLOC_ARCHIVE="${MIMALLOC_PREFIX}/lib/libmimalloc.a"
 phase "stage 2: configure"
 BUILD2="${STATE}/build2"
 CMAKE_ARGS2=(
+    -DLLVM_MUSL_CPU_FLAGS="${CPU_FLAGS}"
     -C "${REPO}/cmake/llvm-musl-distribution.cmake"
     -DCMAKE_C_COMPILER="${STAGE1}/bin/clang"
     -DCMAKE_CXX_COMPILER="${STAGE1}/bin/clang++"

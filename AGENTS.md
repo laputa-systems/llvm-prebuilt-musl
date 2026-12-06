@@ -77,8 +77,11 @@ A CI run (both Linux jobs and the Darwin job) is slow and expensive. Dispatch
 - Re-check each patch against the pristine tarball of the new release: drop a patch only after
   confirming the fix is in the source (not because it fails to apply), and keep its reproducer in
   `repros/`. Rebase with zero fuzz. Record the decision in `patches/README.md`.
-- Keep the shipped compiler's code generation unchanged: `-O3 -DNDEBUG`, no `-march=native` or higher
-  CPU baseline, no PGO/BOLT/LTO of LLVM itself unless that is the change being made.
+- Keep the shipped compiler's code generation unchanged: `-O3 -DNDEBUG`, no PGO/BOLT/LTO of LLVM
+  itself unless that is the change being made. Build at the fleet CPU floor, never `-march=native`:
+  `-march=x86-64-v3 -madx -maes -mpclmul` or `-march=armv8-a+crypto` (`CPU_FLAGS` in
+  `scripts/build.sh`) for the tools, runtimes, and musl of the package's own architecture, and
+  `-mcpu=apple-m1` on Darwin. The other architecture's compiler-rt keeps its target default.
 - The bundled musl is pinned separately (`musl` in `sources.lock.json`); bump it only when changing the
   libc, and keep `docker/validate.Dockerfile` on an Alpine release that carries the same musl.
 
