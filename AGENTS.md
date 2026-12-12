@@ -11,7 +11,7 @@ The tools and shared libraries depend dynamically on musl only. The package also
 musl libc (libc.a and startup objects) built by the shipped clang, so consumers need no GCC-built
 libc.
 
-The roadmap, [docs/roadmap.md](docs/roadmap.md), holds all current and future work; its Status is the resume point.
+[TODO.md](TODO.md) holds deferred fixes. [docs/roadmap.md](docs/roadmap.md) holds campaign plans.
 
 ## Build graph
 
@@ -58,15 +58,15 @@ selects the package (default: host architecture) and derives the architecture an
 `MIMALLOC_VERSION`, which the Makefile reads from the lock. Other knobs: `WORK_DIR` (all generated
 files, default `.work/`, git-ignored; repomod skips it), `LLVM_DIR` (an existing checkout of the pinned
 release; it is patched, never deleted), `MUSL_DIR`, `OUT_DIR` (release assets, default `dist/release`),
-`USE_CCACHE=0`, `LLVM_PARALLEL_LINK_JOBS` (default 2: linking LLVM tools needs several GiB each).
+`USE_KACHE=0`, `LLVM_PARALLEL_LINK_JOBS` (default 2: linking LLVM tools needs several GiB each).
 Outputs: `.work/<arch>/dist/clang+llvm-<version>-<arch>-linux-musl.tar.xz` (and `-dev`), a `.manifest`,
 and `.work/<arch>/logs/build.log`; `dist/release/` holds each package under both asset names plus manifests.
 
 Only the native architecture is built locally. The `aarch64` package is built and validated natively on
 `ubuntu-26.04-arm` in CI; do not build it under emulation.
 
-A CI run (both native jobs) is slow and expensive. Dispatch `ci.yml` (or `release.yml`) only after a
-clean local x86_64 `make build` and `make verify` pass, and do not dispatch either speculatively.
+A CI run (both Linux jobs and the Darwin job) is slow and expensive. Dispatch
+`ci.yml` or `release.yml` only after a clean local x86_64 `make build` and `make verify` pass, and do not dispatch either speculatively.
 
 ## Upgrading LLVM
 
@@ -77,8 +77,11 @@ clean local x86_64 `make build` and `make verify` pass, and do not dispatch eith
 - Re-check each patch against the pristine tarball of the new release: drop a patch only after
   confirming the fix is in the source (not because it fails to apply), and keep its reproducer in
   `repros/`. Rebase with zero fuzz. Record the decision in `patches/README.md`.
-- Keep the shipped compiler's code generation unchanged: `-O3 -DNDEBUG`, no `-march=native` or higher
-  CPU baseline, no PGO/BOLT/LTO of LLVM itself unless that is the change being made.
+- Keep the shipped compiler's code generation unchanged: `-O3 -DNDEBUG`, no PGO/BOLT/LTO of LLVM
+  itself unless that is the change being made. Build at the fleet CPU floor, never `-march=native`:
+  `-march=x86-64-v3 -madx -maes -mpclmul` or `-march=armv8-a+crypto` (`CPU_FLAGS` in
+  `scripts/build.sh`) for the tools, runtimes, and musl of the package's own architecture, and
+  `-mcpu=apple-m1` on Darwin. The other architecture's compiler-rt keeps its target default.
 - The bundled musl is pinned separately (`musl` in `sources.lock.json`); bump it only when changing the
   libc, and keep `docker/validate.Dockerfile` on an Alpine release that carries the same musl.
 
@@ -87,7 +90,7 @@ clean local x86_64 `make build` and `make verify` pass, and do not dispatch eith
 ```
 sources.lock.json                  Pinned LLVM, musl, zlib, and mimalloc versions, URLs, sha256 (Makefile, scripts, CI)
 Makefile                           Thin entry points; derives architecture and Docker platform from TARGET
-docker/build.Dockerfile            Alpine 3.24.2 build image (clang22, lld22, cmake, ninja, ccache, zlib-static, ...)
+docker/build.Dockerfile            Alpine 3.24.2 build image (clang22, lld22, cmake, ninja, the owned kache (from the owned-tools image), zlib-static, ...)
 docker/validate.Dockerfile         Clean consumer image: Alpine 3.24.2 musl-dev only, no compiler or linker
 cmake/llvm-musl-distribution.cmake Initial CMake cache: what is built, how, and the distribution components
 scripts/lock.sh                    jaq readers for sources.lock.json (sourced by the fetch and package scripts)
@@ -111,7 +114,7 @@ docs/                              Design notes, validation checklist, bootstrap
 ## Documentation
 
 - [docs/design.md](docs/design.md): compilers, runtimes, linkage, runtime layout, bundled libc, distribution,
-  Alpine boundary, source pinning, reruns, and ccache.
+  Alpine boundary, source pinning, reruns, and kache.
 - [docs/validation.md](docs/validation.md): what `scripts/build.sh` and `scripts/validate.sh` check.
 - [docs/bootstrap-comparison.md](docs/bootstrap-comparison.md): measurements against the previous
   self-hosted bootstrap build.
@@ -120,12 +123,12 @@ docs/                              Design notes, validation checklist, bootstrap
 ## CI
 
 - `ci.yml` builds and verifies both Linux targets and the native Darwin target on pull requests affecting build inputs and on demand without publishing.
-- `release.yml` (dispatch only, default branch only) runs the same steps through
-  `.github/actions/build/action.yml`, then checks every asset against the commit and `sources.lock.json`
+- `release.yml` requires green CI for the same commit and dispatch on the default branch. It runs
+  the Linux and Darwin build actions, then checks every asset against the commit and `sources.lock.json`
   and publishes the pre-release `release-<sha>` with `SHA256SUMS`. Assets keep the legacy
   `clang+llvm-<version>-<arch>-linux-musl[-dev].tar.xz` names beside the standard ones; consumers pin them
   (README lists them), so do not rename or drop them.
 - Runners are `ubuntu-26.04` (x86_64 Linux), `ubuntu-26.04-arm` (aarch64 Linux), and `xcode-27` (aarch64 Darwin, Xcode SDK 27.2). Caches: the pinned source archives
-  (keyed by the hash of the lock, re-verified on use) and ccache (key includes architecture, LLVM version,
+  (keyed by the hash of the lock, re-verified on use) and kache (key includes architecture, LLVM version,
   and a hash of the image, cache file, build script, patches, and lock). Neither is needed for correctness.
 - Release notes come from the shared `Write release notes` step (commits since the previous release).

@@ -1,6 +1,7 @@
 # Comparison with the previous bootstrap build (LLVM 23.1.2, x86_64)
 
-Why the build is a single stage 1 plus stage 2 pass. [Design notes](design.md) describe the current build.
+This historical comparison evaluated a single-build experiment against the previous
+bootstrap. The current two-stage build is described in [design notes](design.md).
 
 Measured on one 32-core, 60 GiB x86_64 Linux host with Docker; each build run once, no ccache. These
 measurements predate the bundled musl libc. The aarch64 package is not measured locally (CI builds it
