@@ -59,8 +59,8 @@ MUSL_DOWNLOAD_DIR ?= $(LLVM_DOWNLOAD_DIR)
 ZLIB_DOWNLOAD_DIR ?= $(LLVM_DOWNLOAD_DIR)
 MIMALLOC_DOWNLOAD_DIR ?= $(LLVM_DOWNLOAD_DIR)
 OUT_DIR           ?= $(CURDIR)/dist/release
-CCACHE_HOST_DIR   ?= $(WORK_DIR)/ccache
-USE_CCACHE        ?= 1
+KACHE_HOST_DIR    ?= $(WORK_DIR)/kache
+USE_KACHE         ?= 1
 LLVM_PARALLEL_LINK_JOBS ?= 2
 STATE_DIR         := $(WORK_DIR)/$(ARCH)
 CLEAN_STATE_SUFFIX := $(ARCH)
@@ -102,7 +102,7 @@ compile: fetch
 	sh scripts/build-darwin.sh
 else
 compile: fetch build-image
-	mkdir -p "$(STATE_DIR)" "$(CCACHE_HOST_DIR)"
+	mkdir -p "$(STATE_DIR)" "$(KACHE_HOST_DIR)"
 	docker run --rm --platform $(DOCKER_PLATFORM) --user "$$(id -u):$$(id -g)" \
 		-v "$(CURDIR):/work/repo:ro" \
 		-v "$(LLVM_DIR):/work/src" \
@@ -110,22 +110,18 @@ compile: fetch build-image
 		-v "$(ZLIB_DIR):/work/zlib-src:ro" \
 		-v "$(MIMALLOC_DIR):/work/mimalloc-src:ro" \
 		-v "$(STATE_DIR):/work/state" \
-		-v "$(CCACHE_HOST_DIR):/ccache" \
+		-v "$(KACHE_HOST_DIR):/kache" \
 		-e HOME=/tmp \
 		-e LLVM_VERSION=$(LLVM_VERSION) \
 		-e MUSL_VERSION=$(MUSL_VERSION) \
 		-e ZLIB_VERSION=$(ZLIB_VERSION) \
 		-e MIMALLOC_VERSION=$(MIMALLOC_VERSION) \
 		-e LLVM_ARCH=$(ARCH) \
-		-e LLVM_USE_CCACHE=$(USE_CCACHE) \
+		-e LLVM_USE_KACHE=$(USE_KACHE) \
 		-e LLVM_PARALLEL_LINK_JOBS=$(LLVM_PARALLEL_LINK_JOBS) \
-		-e CCACHE_DIR=/ccache \
-		-e CCACHE_COMPRESS=1 \
-		-e CCACHE_MAXSIZE=5G \
-		-e CCACHE_COMPILERCHECK='%compiler% -v' \
-		-e CCACHE_BASEDIR=/work \
-		-e CCACHE_NOHASHDIR=1 \
-		-e CCACHE_SLOPPINESS=pch_defines,time_macros \
+		-e KACHE_CACHE_DIR=/kache \
+		-e KACHE_MAX_SIZE=5GiB \
+		-e KACHE_BASE_DIR=/work \
 		$(BUILD_IMAGE) bash /work/repo/scripts/build.sh
 endif
 
@@ -168,7 +164,7 @@ lint:
 	jaq -e '.schema_version == 1 and (.inputs | length > 0)' sources.lock.json >/dev/null
 
 # Removes this target's build tree, install tree, and packages. The
-# source, downloads, and ccache stay. The last line removes leftovers of the
+# source, downloads, and kache cache stay. The last line removes leftovers of the
 # previous bootstrap layout.
 clean:
 	@set -eu; \
@@ -187,7 +183,7 @@ clean:
 	rm -f -- ./build-*.log
 
 distclean: clean
-	rm -rf "$(WORK_DIR)/x86_64" "$(WORK_DIR)/aarch64" "$(WORK_DIR)/download" "$(WORK_DIR)/ccache" "$(CURDIR)/dist"
+	rm -rf "$(WORK_DIR)/x86_64" "$(WORK_DIR)/aarch64" "$(WORK_DIR)/download" "$(WORK_DIR)/kache" "$(CURDIR)/dist"
 	test "$(LLVM_DIR)" != "$(WORK_DIR)/llvm-project-$(LLVM_VERSION)" || rm -rf "$(LLVM_DIR)"
 	test "$(MUSL_DIR)" != "$(WORK_DIR)/musl-$(MUSL_VERSION)" || rm -rf "$(MUSL_DIR)"
 	test "$(ZLIB_DIR)" != "$(WORK_DIR)/zlib-$(ZLIB_VERSION)" || rm -rf "$(ZLIB_DIR)"

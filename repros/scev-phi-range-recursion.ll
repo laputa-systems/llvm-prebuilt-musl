@@ -7,7 +7,7 @@
 ; ModuleID = '<bc file>'
 source_filename = "/tmp/llvm-issue-148253.ll"
 target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128-ni:1-p2:32:8:8:32-ni:2"
-target triple = "x86_64-unknown-linux-gnu"
+target triple = "x86_64-unknown-linux-musl"
 
 define float @foo(i64 %add12758, i64 %phi12769, i64 %add9766, i64 %add9790, i64 %add16432, i64 %add9262) {
 bb:

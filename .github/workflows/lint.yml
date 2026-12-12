@@ -31,3 +31,5 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: lint
         run: make lint
+      - name: test
+        run: make test

@@ -16,6 +16,11 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
   single-build experiment and does not measure the current build.
 - **Tool code generation.** `CMAKE_BUILD_TYPE=Release` gives `-O3 -DNDEBUG`, which is what the
   previously shipped (stage-2) compiler used; the `-O2` seen in the old stage-1 flags never reached it.
+  Everything built for the package's own architecture (tools, zlib, mimalloc, compiler-rt builtins,
+  libc++, libc++abi, libunwind, and musl) targets the fleet CPU floor: `-march=x86-64-v3 -madx -maes
+  -mpclmul` on x86_64 and `-march=armv8-a+crypto` on aarch64 (`CPU_FLAGS` in `scripts/build.sh`);
+  mimalloc's default arm64 `-march=armv8.1-a` is turned off. The other architecture's builtins and crt
+  objects keep that target's default CPU. The Darwin package is built with `-mcpu=apple-m1`.
   Alpine's clang additionally defaults to stack protection, stack-clash probes, and `_FORTIFY_SOURCE=2`;
   those are switched off for the tools so the build image's distro patches do not change the shipped
   compiler (see [the bootstrap comparison](bootstrap-comparison.md) for the size and speed they cost).
@@ -83,9 +88,10 @@ How the build produces the package and why. [AGENTS.md](../AGENTS.md) holds the 
 - **Reruns.** `build.sh` hashes the configuration inputs (cache file, CMake arguments, host compiler
   version) and reconfigures from an empty build tree when the hash changes; otherwise ninja is
   incremental. Cleanup only touches the build tree, the install prefix, and `WORK_DIR` state.
-- **ccache.** LLVM uses CMake precompiled headers, which ccache refuses unless
-  `CCACHE_SLOPPINESS=pch_defines,time_macros` (set by the Makefile). ccache statistics print at the end
-  of every build log.
+- **kache.** The owned kache from the owned-tools image is the CMake compiler launcher
+  (`USE_KACHE=0` turns it off). It keys precompiled headers by their contents and needs no sloppiness
+  setting; the Makefile only sets its store (`KACHE_CACHE_DIR`), size limit and base directory. kache statistics
+  for the build print at the end of every build log.
 
 ## Darwin arm64
 
