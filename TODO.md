@@ -1,9 +1,9 @@
 Prefix: LLVM
-Next: 4
+Next: 5
 
 # Open work
 
-### LLVM-3 · P2 · Package ships no musl headers, so clang needs a host musl-dev
+### LLVM-4 · P2 · Package ships no musl headers, so clang needs a host musl-dev
 
 - **Area:** Packaging
 - **Where:** scripts/build.sh (build_musl, write_driver_config); docs/design.md
