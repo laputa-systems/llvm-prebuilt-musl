@@ -14,5 +14,5 @@ set(ZLIB_USE_STATIC_LIBS ON CACHE BOOL "")
 set(LLVM_DISTRIBUTION_COMPONENTS
     clang clang-resource-headers libclang libclang-headers lld LTO
     llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-readelf
-    llvm-readobj llvm-size llvm-strings llvm-strip llvm-symbolizer
+    llvm-readobj llvm-size llvm-strings llvm-strip llvm-symbolizer dsymutil
     CACHE STRING "")
