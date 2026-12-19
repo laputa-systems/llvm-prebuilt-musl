@@ -16,7 +16,7 @@ RUN apk add --no-cache --repository=https://mirror.17166969.xyz/current/alpine/v
     ninja-is-really-ninja=1.13.2-r1 \
     patch=2.8.1-r0 \
     tar=1.35-r5 \
-    xz=5.8.4-r0 \
+    xz=5.8.5-r0 \
     zlib-dev=1.4-r0 \
     zlib-static=1.4-r0
 
