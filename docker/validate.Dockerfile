@@ -11,4 +11,4 @@ RUN apk add --no-cache --repository=https://mirror.17166969.xyz/current/alpine/v
     bash=5.3.9-r1 \
     musl-dev=1.2.6-r3 \
     tar=1.35-r5 \
-    xz=5.8.4-r0
+    xz=5.8.5-r0
