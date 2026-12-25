@@ -1,5 +1,5 @@
 Prefix: LLVM
-Next: 5
+Next: 6
 
 # Open work
 
@@ -29,4 +29,14 @@ Next: 5
 - **Recommendation:** Build the openmp runtime with the shipped runtimes and LIBOMP_ENABLE_SHARED=OFF, install libomp.a and omp.h into the package, extend check-purity to cover it, and add a validation fixture that compiles a -fopenmp program statically against musl and runs it on several threads. Then python-build can drop the sentencepiece patch and link libomp.
 - **Fix with:** root-cause
 - **Effort:** M
+
+### LLVM-5 · P3 · Terminal version output omits the maintainer footer
+
+- **Area:** Owned-tool CLI
+- **Where:** `patches/0002-clang-primary-help-footer.patch`; `tests/clang-help.sh`; https://github.com/joshuarli/usr/blob/728d4a2b/dotfiles/base/.agents/standards/design-cli.md#owned-tools
+- **Problem:** `clang --version` prints its version without the maintainer footer that the owned-tool contract asks for on a terminal. Compiler wrappers and build systems parse this output, so only a terminal may see the footer.
+- **Recommendation:** On a terminal, end the version output with the maintainer footer once. Keep the redirected output as it is, because scripts read it. Test both on a PTY and redirected.
+- **Acceptance:** A PTY test and a redirected test cover the version output, and the next release prints it.
+- **Fix with:** none
+- **Effort:** S
 
