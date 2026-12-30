@@ -1,0 +1,17 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/llvm-prebuilt-musl",
+    "id": "LLVM-2"
+  },
+  "title": "Darwin package ships clang without compiler-rt builtins",
+  "priority": "P3",
+  "state": "open",
+  "problem": "The aarch64-apple-darwin package builds clang, lld and the LLVM tools but no compiler-rt, so lib/clang/23/lib/darwin/libclang_rt.osx.a is absent. Programs whose links need builtins clang does not inline, such as __isPlatformVersionAtLeast for @available or some 128-bit and float conversion helpers, fail to link with the shipped clang. Zig is unaffected because it builds compiler-rt from its own sources for user programs.",
+  "recommendation": "Build compiler-rt builtins for darwin arm64 with the shipped clang against the recorded SDK and deployment target, install them into the resource directory, and add a validate-darwin.sh link fixture that needs a builtin.",
+  "scope": [
+    "cmake/llvm-darwin-distribution.cmake",
+    "scripts/build-darwin.sh"
+  ]
+}
