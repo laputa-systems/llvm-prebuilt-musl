@@ -288,4 +288,4 @@ and `make verify TARGET=aarch64-apple-darwin` build and validate compiler and
 development archives. The build downloads the pinned owned CMake and Ninja
 tools and uses the installed macOS SDK and system libc++. The compiler archive
 does not include Darwin compiler-rt builtins; links requiring them can fail.
-See [LLVM-2](TODO.md) for the open work.
+See [LLVM-2](work/tickets/LLVM-2.json) for the open work.

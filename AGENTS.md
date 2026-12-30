@@ -11,7 +11,7 @@ The tools and shared libraries depend dynamically on musl only. The package also
 musl libc (libc.a and startup objects) built by the shipped clang, so consumers need no GCC-built
 libc.
 
-[TODO.md](TODO.md) holds deferred fixes. [docs/roadmap.md](docs/roadmap.md) holds campaign plans.
+[work/tickets](work/tickets) holds deferred fixes. [docs/roadmap.md](docs/roadmap.md) holds campaign plans.
 
 ## Build graph
 

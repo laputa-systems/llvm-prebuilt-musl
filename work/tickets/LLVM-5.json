@@ -1,0 +1,20 @@
+{
+  "kind": "ticket",
+  "version": 2,
+  "ref": {
+    "repo": "laputa-systems/llvm-prebuilt-musl",
+    "id": "LLVM-5"
+  },
+  "title": "Terminal version output omits the maintainer footer",
+  "priority": "P3",
+  "state": "open",
+  "problem": "`clang --version` prints its version without the maintainer footer that the owned-tool contract asks for on a terminal. Compiler wrappers and build systems parse this output, so only a terminal may see the footer. Where: `patches/0002-clang-primary-help-footer.patch`; `tests/clang-help.sh`; https://github.com/joshuarli/usr/blob/728d4a2b/dotfiles/base/.agents/standards/design-cli.md#owned-tools.",
+  "recommendation": "On a terminal, end the version output with the maintainer footer once. Keep the redirected output as it is, because scripts read it. Test both on a PTY and redirected.",
+  "done_when": [
+    "A PTY test and a redirected test cover the version output, and the next release prints it."
+  ],
+  "scope": [
+    "patches/0002-clang-primary-help-footer.patch",
+    "tests/clang-help.sh"
+  ]
+}
